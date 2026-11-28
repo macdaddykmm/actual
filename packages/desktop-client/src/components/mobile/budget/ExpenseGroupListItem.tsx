@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import type { ComponentPropsWithoutRef } from 'react';
 import { GridListItem } from 'react-aria-components';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@actual-app/components/button';
 import { Card } from '@actual-app/components/card';
@@ -27,6 +28,10 @@ import { envelopeBudget, trackingBudget } from '#spreadsheet/bindings';
 
 import { getColumnWidth, ROW_HEIGHT } from './BudgetTable';
 import { ExpenseCategoryList } from './ExpenseCategoryList';
+import {
+  groupEditButtonStyle,
+  groupToggleButtonStyle,
+} from './groupHeaderStyles';
 
 type ExpenseGroupListItemProps = ComponentPropsWithoutRef<
   typeof GridListItem<CategoryGroupEntity>
@@ -184,6 +189,7 @@ function ExpenseGroupName({
   onToggleCollapse,
   show3Columns,
 }: ExpenseGroupNameProps) {
+  const { t } = useTranslation();
   const sidebarColumnWidth = getColumnWidth({
     show3Columns,
     isSidebar: true,
@@ -209,16 +215,12 @@ function ExpenseGroupName({
           overflow: 'hidden',
         }}
       />
+      {/* The arrow and the name together expand or collapse the group, so
+          the whole name is an easy touch target. */}
       <Button
         variant="bare"
-        className={css({
-          flexShrink: 0,
-          color: theme.pageTextSubdued,
-          '&[data-pressed]': {
-            backgroundColor: 'transparent',
-          },
-          marginLeft: -5,
-        })}
+        aria-expanded={!isCollapsed(group.id)}
+        className={css(groupToggleButtonStyle)}
         onPress={() => onToggleCollapse(group.id)}
       >
         <SvgExpandArrow
@@ -226,43 +228,37 @@ function ExpenseGroupName({
           height={8}
           style={{
             flexShrink: 0,
+            color: theme.pageTextSubdued,
             transition: 'transform .1s',
             transform: isCollapsed(group.id) ? 'rotate(-90deg)' : '',
           }}
         />
+        <Text
+          style={{
+            ...styles.lineClamp(2),
+            minWidth: 0,
+            textAlign: 'left',
+            ...styles.smallText,
+            fontWeight: '500',
+          }}
+          data-testid="category-group-name"
+        >
+          {group.name}
+        </Text>
       </Button>
       <Button
         variant="bare"
-        style={{
-          maxWidth: sidebarColumnWidth,
-        }}
+        aria-label={t('Edit {{categoryGroupName}} category group', {
+          categoryGroupName: group.name,
+        })}
+        className={css(groupEditButtonStyle)}
         onPress={() => onEditCategoryGroup(group.id)}
       >
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'flex-start',
-          }}
-        >
-          <Text
-            style={{
-              ...styles.lineClamp(2),
-              width: sidebarColumnWidth,
-              textAlign: 'left',
-              ...styles.smallText,
-              fontWeight: '500',
-            }}
-            data-testid="category-group-name"
-          >
-            {group.name}
-          </Text>
-          <SvgCheveronRight
-            style={{ flexShrink: 0, color: theme.tableTextSubdued }}
-            width={14}
-            height={14}
-          />
-        </View>
+        <SvgCheveronRight
+          style={{ flexShrink: 0, color: theme.tableTextSubdued }}
+          width={14}
+          height={14}
+        />
       </Button>
     </View>
   );
