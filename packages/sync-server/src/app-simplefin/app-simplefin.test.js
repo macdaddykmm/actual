@@ -297,6 +297,80 @@ describe('app-simplefin', () => {
       expect(res.body.data.error_code).toBe('INVALID_ACCESS_TOKEN');
       expect(undici.fetch).not.toHaveBeenCalled();
     });
+
+    it('treats transactions described as pending as pending, even with a posted date', async () => {
+      secretsService.set(SecretName.simplefin_accessKey, VALID_ACCESS_KEY);
+      const posted = 1767225600; // 2026-01-01
+      mockFetch({
+        accounts: okResponse(
+          JSON.stringify({
+            accounts: [
+              {
+                id: 'account-1',
+                org: { name: 'Bank' },
+                balance: '-30.00',
+                'balance-date': posted,
+                transactions: [
+                  {
+                    id: 'booked',
+                    posted,
+                    amount: '-10.00',
+                    description: 'GROCERY STORE',
+                    payee: 'Grocery',
+                  },
+                  // Posted date, no pending flag, no transacted_at: only the
+                  // description says it's pending.
+                  {
+                    id: 'described',
+                    posted,
+                    amount: '-5.00',
+                    description: 'PENDING - COFFEE SHOP',
+                    payee: 'Coffee',
+                  },
+                  {
+                    id: 'flagged',
+                    posted: 0,
+                    transacted_at: posted,
+                    pending: true,
+                    amount: '-15.00',
+                    description: 'GAS STATION',
+                    payee: 'Gas',
+                  },
+                  {
+                    id: 'word-inside',
+                    posted,
+                    amount: '-1.00',
+                    description: 'PENDINGTON HARDWARE',
+                    payee: 'Pendington',
+                  },
+                ],
+              },
+            ],
+            errors: [],
+          }),
+        ),
+      });
+
+      const res = await post('/transactions').send({
+        accountId: 'account-1',
+        startDate: '2025-12-01',
+      });
+
+      const ids = list => list.map(t => t.transactionId).sort();
+      expect(ids(res.body.data.transactions.booked)).toEqual([
+        'booked',
+        'word-inside',
+      ]);
+      expect(ids(res.body.data.transactions.pending)).toEqual([
+        'described',
+        'flagged',
+      ]);
+      expect(res.body.data.transactions.all).toHaveLength(4);
+      const described = res.body.data.transactions.pending.find(
+        t => t.transactionId === 'described',
+      );
+      expect(described).toMatchObject({ booked: false, date: '2026-01-01' });
+    });
   });
 });
 
