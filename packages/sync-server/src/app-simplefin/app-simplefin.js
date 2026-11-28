@@ -222,6 +222,20 @@ function logAccountError(results, accountId, data) {
   results.hasError = true;
 }
 
+// Some banks (FNBN, for example) send pending transactions with a posted date
+// and no pending flag, and only say "pending" in the description. When the
+// transaction clears they send it again with a new id, so treating the first
+// one as booked imports it twice. Marking it pending lets the account's
+// "Import pending transactions" setting skip it.
+const PENDING_DESCRIPTION = /\bpending\b/i;
+
+export function isPendingTransaction(trans) {
+  return (
+    Boolean(trans.pending ?? trans.posted === 0) ||
+    PENDING_DESCRIPTION.test(trans.description ?? '')
+  );
+}
+
 function getAccountResponse(results, accountId, startDate) {
   const account =
     !results?.accounts || results.accounts.find(a => a.id === accountId);
@@ -283,9 +297,9 @@ function getAccountResponse(results, accountId, startDate) {
 
     let dateToUse = 0;
 
-    if (trans.pending ?? trans.posted === 0) {
+    if (isPendingTransaction(trans)) {
       newTrans.booked = false;
-      dateToUse = trans.transacted_at;
+      dateToUse = trans.transacted_at || trans.posted;
     } else {
       newTrans.booked = true;
       dateToUse = trans.posted;
