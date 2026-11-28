@@ -50,6 +50,9 @@ jobs:
         id: meta
         uses: docker/metadata-action@030e881283bb7a6894de51c315a6bfe6a94e05cf # v6.0.0
         with:
+          # Label and tag the image with the commit that was checked out and
+          # built (inputs.ref), not the commit the workflow was started from.
+          context: git
           images: ghcr.io/${{ github.repository_owner }}/actual-server
           tags: |
             type=raw,value=${{ inputs.tag }}
