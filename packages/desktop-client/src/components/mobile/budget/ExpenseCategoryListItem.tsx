@@ -15,8 +15,10 @@ import * as monthUtils from '@actual-app/core/shared/months';
 import type { IntegerAmount } from '@actual-app/core/shared/util';
 import type { CategoryEntity } from '@actual-app/core/types/models';
 
+import { PlanHint } from '#components/budget/PlanHint';
 import { useCategoriesById } from '#hooks/useCategories';
 import { useFormat } from '#hooks/useFormat';
+import { getCategoryPlan, useMonthPlan } from '#hooks/useMonthPlan';
 import { useNavigate } from '#hooks/useNavigate';
 import { useSheetValue } from '#hooks/useSheetValue';
 import { useSyncedPref } from '#hooks/useSyncedPref';
@@ -126,6 +128,8 @@ function ExpenseCategoryCells({
     isSidebar: false,
   });
   const [budgetType = 'envelope'] = useSyncedPref('budgetType');
+  const plan = useMonthPlan(month);
+  const planProgress = getCategoryPlan(plan, category.id);
 
   const budgeted =
     budgetType === 'tracking'
@@ -164,6 +168,11 @@ function ExpenseCategoryCells({
           category={category}
           month={month}
           onBudgetAction={onBudgetAction}
+        />
+        <PlanHint
+          progress={planProgress}
+          compact
+          style={{ maxWidth: columnWidth, paddingRight: 6, marginTop: 1 }}
         />
       </View>
       <View

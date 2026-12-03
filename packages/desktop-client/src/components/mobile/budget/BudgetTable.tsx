@@ -19,6 +19,7 @@ import type {
 } from '@actual-app/core/types/models';
 import { AutoTextSize } from 'auto-text-size';
 
+import { MonthPlanStatus } from '#components/budget/MonthPlanStatus';
 import { MOBILE_NAV_HEIGHT } from '#components/mobile/MobileNavTabs';
 import { PullToRefresh } from '#components/mobile/PullToRefresh';
 import { PrivacyFilter } from '#components/PrivacyFilter';
@@ -26,6 +27,7 @@ import { CellValue } from '#components/spreadsheet/CellValue';
 import { SchedulesProvider } from '#hooks/useCachedSchedules';
 import { useFormat } from '#hooks/useFormat';
 import { useLocalPref } from '#hooks/useLocalPref';
+import { useMonthPlan } from '#hooks/useMonthPlan';
 import { useSheetValue } from '#hooks/useSheetValue';
 import { useSyncedPref } from '#hooks/useSyncedPref';
 import type { Binding } from '#spreadsheet';
@@ -60,13 +62,15 @@ export function getColumnWidth({
 }
 
 type ToBudgetProps = {
+  month: string;
   toBudget: Binding<'envelope-budget', 'to-budget'>;
   onPress: () => void;
   show3Columns: boolean;
 };
 
-function ToBudget({ toBudget, onPress, show3Columns }: ToBudgetProps) {
+function ToBudget({ month, toBudget, onPress, show3Columns }: ToBudgetProps) {
   const { t } = useTranslation();
+  const plan = useMonthPlan(month);
   const amount = useSheetValue(toBudget) ?? 0;
   const format = useFormat();
   const sidebarColumnWidth = getColumnWidth({ show3Columns, isSidebar: true });
@@ -125,6 +129,13 @@ function ToBudget({ toBudget, onPress, show3Columns }: ToBudgetProps) {
               </View>
             )}
           </CellValue>
+          {plan && (
+            <MonthPlanStatus
+              plan={plan}
+              compact
+              style={{ ...styles.tnum, fontSize: 10, textAlign: 'left' }}
+            />
+          )}
         </View>
         <SvgCheveronRight
           style={{
@@ -470,6 +481,7 @@ function BudgetTableHeader({
           />
         ) : (
           <ToBudget
+            month={month}
             toBudget={envelopeBudget.toBudget}
             onPress={onShowBudgetSummary}
             show3Columns={show3Columns}

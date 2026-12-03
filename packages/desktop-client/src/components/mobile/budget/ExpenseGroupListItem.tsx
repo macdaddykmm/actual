@@ -20,9 +20,11 @@ import type {
 import { css } from '@emotion/css';
 import { AutoTextSize } from 'auto-text-size';
 
+import { PlanHint } from '#components/budget/PlanHint';
 import { PrivacyFilter } from '#components/PrivacyFilter';
 import { CellValue } from '#components/spreadsheet/CellValue';
 import { useFormat } from '#hooks/useFormat';
+import { getGroupPlan, useMonthPlan } from '#hooks/useMonthPlan';
 import { useSyncedPref } from '#hooks/useSyncedPref';
 import { envelopeBudget, trackingBudget } from '#spreadsheet/bindings';
 
@@ -167,6 +169,7 @@ export function ExpenseGroupHeader({
       />
       <ExpenseGroupCells
         group={categoryGroup}
+        month={month}
         show3Columns={show3Columns}
         showBudgetedColumn={showBudgetedColumn}
       />
@@ -266,17 +269,24 @@ function ExpenseGroupName({
 
 type ExpenseGroupCellsProps = {
   group: CategoryGroupEntity;
+  month: string;
   show3Columns: boolean;
   showBudgetedColumn: boolean;
 };
 
 function ExpenseGroupCells({
   group,
+  month,
   show3Columns,
   showBudgetedColumn,
 }: ExpenseGroupCellsProps) {
   const [budgetType = 'envelope'] = useSyncedPref('budgetType');
   const format = useFormat();
+  const plan = useMonthPlan(month);
+  const planProgress = getGroupPlan(
+    plan,
+    (group.categories ?? []).map(category => category.id),
+  );
 
   const columnWidth = getColumnWidth({ show3Columns });
 
@@ -339,6 +349,15 @@ function ExpenseGroupCells({
             </View>
           )}
         </CellValue>
+        <PlanHint
+          progress={planProgress}
+          compact
+          style={{
+            alignSelf: 'flex-end',
+            maxWidth: columnWidth,
+            marginTop: 1,
+          }}
+        />
       </View>
       <View
         style={{

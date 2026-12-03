@@ -14,7 +14,10 @@ import { styles } from '@actual-app/components/styles';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 
+import { useFeatureFlag } from '#hooks/useFeatureFlag';
 import { useGlobalPref } from '#hooks/useGlobalPref';
+import { useLocalPref } from '#hooks/useLocalPref';
+import { useSyncedPref } from '#hooks/useSyncedPref';
 
 import { RenderMonths } from './RenderMonths';
 import { getScrollbarWidth } from './util';
@@ -38,6 +41,10 @@ export const BudgetTotals = memo(function BudgetTotals({
   const categoryExpandedState = categoryExpandedStatePref ?? 0;
   const [menuOpen, setMenuOpen] = useState(false);
   const triggerRef = useRef(null);
+  const [showPlan = false, setShowPlan] = useLocalPref('budget.showPlan');
+  const [budgetType = 'envelope'] = useSyncedPref('budgetType');
+  const isGoalTemplatesEnabled = useFeatureFlag('goalTemplatesEnabled');
+  const canShowPlan = budgetType === 'envelope' && isGoalTemplatesEnabled;
 
   const cycleExpandedState = () => {
     const nextState = (categoryExpandedState + 1) % 3;
@@ -159,6 +166,8 @@ export const BudgetTotals = memo(function BudgetTotals({
                 expandAllCategories();
               } else if (type === 'collapseAllCategories') {
                 collapseAllCategories();
+              } else if (type === 'toggle-plan') {
+                setShowPlan(!showPlan);
               }
               setMenuOpen(false);
             }}
@@ -175,6 +184,16 @@ export const BudgetTotals = memo(function BudgetTotals({
                 name: 'collapseAllCategories',
                 text: t('Collapse all'),
               },
+              ...(canShowPlan
+                ? [
+                    {
+                      name: 'toggle-plan',
+                      text: showPlan
+                        ? t('Hide month plan')
+                        : t('Show month plan'),
+                    },
+                  ]
+                : []),
             ]}
           />
         </Popover>

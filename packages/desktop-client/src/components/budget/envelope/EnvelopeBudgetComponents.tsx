@@ -17,6 +17,7 @@ import * as monthUtils from '@actual-app/core/shared/months';
 import { css } from '@emotion/css';
 
 import { BalanceWithCarryover } from '#components/budget/BalanceWithCarryover';
+import { PlanHint } from '#components/budget/PlanHint';
 import { makeAmountGrey } from '#components/budget/util';
 import { NotesButton } from '#components/NotesButton';
 import { CellValue, CellValueText } from '#components/spreadsheet/CellValue';
@@ -24,6 +25,11 @@ import { Field, Row, SheetCell } from '#components/table';
 import type { SheetCellProps } from '#components/table';
 import { useCategoryScheduleGoalTemplateIndicator } from '#hooks/useCategoryScheduleGoalTemplateIndicator';
 import { useFormat } from '#hooks/useFormat';
+import {
+  getCategoryPlan,
+  getGroupPlan,
+  useMonthPlan,
+} from '#hooks/useMonthPlan';
 import { useNavigate } from '#hooks/useNavigate';
 import { useSheetName } from '#hooks/useSheetName';
 import { useSheetValue } from '#hooks/useSheetValue';
@@ -66,6 +72,17 @@ const headerLabelStyle: CSSProperties = {
   flex: 1,
   padding: '0 5px',
   textAlign: 'right',
+};
+
+// Sits to the left of a budgeted amount, in line with the row's borders
+const planHintCellStyle: CSSProperties = {
+  justifyContent: 'center',
+  paddingLeft: 5,
+  flexShrink: 1,
+  minWidth: 0,
+  borderTopWidth: 1,
+  borderBottomWidth: 1,
+  borderColor: theme.tableBorder,
 };
 
 const cellStyle: CSSProperties = {
@@ -143,6 +160,11 @@ export const ExpenseGroupMonth = memo(function ExpenseGroupMonth({
   group,
 }: CategoryGroupMonthProps) {
   const { id } = group;
+  const plan = useMonthPlan(month);
+  const planProgress = getGroupPlan(
+    plan,
+    (group.categories ?? []).map(category => category.id),
+  );
 
   return (
     <View
@@ -154,6 +176,11 @@ export const ExpenseGroupMonth = memo(function ExpenseGroupMonth({
           : theme.budgetHeaderOtherMonth,
       }}
     >
+      {planProgress && (
+        <View style={planHintCellStyle}>
+          <PlanHint progress={planProgress} />
+        </View>
+      )}
       <EnvelopeSheetCell
         name="budgeted"
         width="flex"
@@ -257,6 +284,9 @@ export const ExpenseCategoryMonth = memo(function ExpenseCategoryMonth({
     });
 
   const showScheduleIndicator = schedule && scheduleStatus;
+
+  const plan = useMonthPlan(month);
+  const planProgress = getCategoryPlan(plan, category.id);
 
   return (
     <View
@@ -391,6 +421,11 @@ export const ExpenseCategoryMonth = memo(function ExpenseCategoryMonth({
               </Popover>
             </View>
           </>
+        )}
+        {!editing && planProgress && (
+          <View style={planHintCellStyle}>
+            <PlanHint progress={planProgress} />
+          </View>
         )}
         <EnvelopeSheetCell
           name="budget"

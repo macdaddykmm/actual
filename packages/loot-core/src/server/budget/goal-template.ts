@@ -353,6 +353,34 @@ async function processTemplate(
   };
 }
 
+/**
+ * What every category's templates intend to budget this month, without
+ * budgeting anything. Like the single-category dry run, it skips the
+ * "only what is available" clamp, so it shows the full plan even before
+ * the money has arrived.
+ */
+export async function dryRunAllCategoryTemplates(month: string): Promise<{
+  planned: Record<CategoryEntity['id'], number>;
+  errors: string[];
+}> {
+  const categoryTemplates = await getTemplates();
+  const { contexts, errors } = await computeTemplates(
+    month,
+    true,
+    categoryTemplates,
+    [],
+    true,
+  );
+  if (errors.length > 0) {
+    return { planned: {}, errors };
+  }
+  const planned: Record<CategoryEntity['id'], number> = {};
+  for (const context of contexts) {
+    planned[context.category.id] = context.getValues().budgeted;
+  }
+  return { planned, errors };
+}
+
 export type DryRunCategoryResult = {
   budgeted: number;
   perTemplate: number[];
