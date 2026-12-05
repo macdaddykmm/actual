@@ -344,10 +344,19 @@ export const ExpenseCategoryMonth = memo(function ExpenseCategoryMonth({
               />
             </View>
             <View
-              className={`hover-expand ${budgetMenuOpen ? 'force-visible' : ''}`}
+              // With a plan amount showing, the amount is the menu button, so
+              // it stays visible instead of expanding on hover
+              className={
+                planProgress
+                  ? budgetMenuOpen
+                    ? 'force-visible'
+                    : undefined
+                  : `hover-expand ${budgetMenuOpen ? 'force-visible' : ''}`
+              }
               style={{
                 flexDirection: 'row',
                 flexShrink: 1,
+                minWidth: 0,
                 paddingLeft: 3,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -358,18 +367,30 @@ export const ExpenseCategoryMonth = memo(function ExpenseCategoryMonth({
             >
               <Button
                 variant="bare"
+                aria-label={t('Budget menu for {{categoryName}}', {
+                  categoryName: category.name,
+                })}
                 onPress={() => {
                   resetBudgetPosition(2, -4);
                   setBudgetMenuOpen(true);
                 }}
                 style={{
                   padding: 3,
+                  ...(planProgress && {
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 2,
+                    minWidth: 0,
+                    padding: '2px 4px',
+                  }),
                 }}
               >
+                {planProgress && <PlanHint progress={planProgress} />}
                 <SvgCheveronDown
-                  width={14}
-                  height={14}
+                  width={planProgress ? 10 : 14}
+                  height={planProgress ? 10 : 14}
                   className="hover-visible"
+                  style={{ flexShrink: 0 }}
                 />
               </Button>
               <Popover
@@ -421,11 +442,6 @@ export const ExpenseCategoryMonth = memo(function ExpenseCategoryMonth({
               </Popover>
             </View>
           </>
-        )}
-        {!editing && planProgress && (
-          <View style={planHintCellStyle}>
-            <PlanHint progress={planProgress} />
-          </View>
         )}
         <EnvelopeSheetCell
           name="budget"
