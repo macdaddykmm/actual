@@ -176,12 +176,12 @@ export function MoneyToPlan({
                   </Trans>
                 ) : (
                   <Trans>
+                    Still to plan:{' '}
                     <PrivacyFilter>
                       <FinancialText>
                         {{ left: money(left) } as TransObjectLiteral}
                       </FinancialText>
-                    </PrivacyFilter>{' '}
-                    left after these
+                    </PrivacyFilter>
                   </Trans>
                 )}
               </Text>

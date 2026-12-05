@@ -18,6 +18,14 @@ async function storeNoteTemplates() {
   }
 }
 
+// Every open Guide view's reload, for changes made from within Guide
+const reloaders = new Set<() => void>();
+
+/** Load Guide again after changing the budget from within it */
+export function reloadGuideTrack() {
+  for (const reload of reloaders) reload();
+}
+
 /** The month's plan, funding and spending per category, kept up to date */
 export function useGuideTrack(month: string): GuideTrackState {
   const [state, setState] = useState<GuideTrackState>({ status: 'loading' });
@@ -48,6 +56,7 @@ export function useGuideTrack(month: string): GuideTrackState {
     }
 
     void storeNoteTemplates().then(load);
+    reloaders.add(scheduleReload);
 
     const stopSync = listen('sync-event', event => {
       if (
@@ -66,6 +75,7 @@ export function useGuideTrack(month: string): GuideTrackState {
 
     return () => {
       isCancelled = true;
+      reloaders.delete(scheduleReload);
       if (reloadTimer) clearTimeout(reloadTimer);
       stopSync();
       stopCells();

@@ -84,10 +84,10 @@ export function PlanPinnedBar({
               color: left < 0 ? theme.errorText : theme.pageTextLight,
             }}
           >
+            <Trans>Still to plan:</Trans>{' '}
             <PrivacyFilter>
               <FinancialText>{money(left)}</FinancialText>
-            </PrivacyFilter>{' '}
-            <Trans>left</Trans>
+            </PrivacyFilter>
           </Text>
         )}
       </View>

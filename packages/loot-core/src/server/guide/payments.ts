@@ -77,6 +77,21 @@ export async function getMonthPayments(
 
   const categoryFor = await getScheduleCategories(outgoing);
 
+  // Unnamed schedules go by their payee
+  const unnamedPayees = [
+    ...new Set(
+      outgoing.filter(s => !s.name && s._payee).map(s => s._payee as string),
+    ),
+  ];
+  const payeeNames = new Map<string, string>();
+  if (unnamedPayees.length > 0) {
+    const rows = await db.all<{ id: string; name: string }>(
+      `SELECT id, name FROM payees WHERE id IN (${unnamedPayees.map(() => '?').join(',')})`,
+      unnamedPayees,
+    );
+    for (const row of rows) payeeNames.set(row.id, row.name);
+  }
+
   const byCategory = new Map<CategoryEntity['id'], GuidePayment[]>();
   const unmatched: GuidePayment[] = [];
   for (const schedule of outgoing) {
@@ -88,7 +103,10 @@ export async function getMonthPayments(
       occurrences,
       linked.filter(t => t.schedule === schedule.id).map(t => t.date),
     );
-    const name = schedule.name || '';
+    const name =
+      schedule.name ||
+      (schedule._payee ? payeeNames.get(schedule._payee) : undefined) ||
+      '';
     for (const date of occurrences) {
       if (date < monthStart) continue;
       const payment: GuidePayment = {

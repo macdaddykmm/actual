@@ -1,7 +1,6 @@
 import React from 'react';
 import { Trans } from 'react-i18next';
 
-import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import type { GuideTrack } from '@actual-app/core/server/guide/track';
@@ -27,6 +26,7 @@ import type { DayScrub } from './timeline';
 import { TrackedGroupsButton } from './TrackedGroupsButton';
 import { TrackMessage } from './TrackMessage';
 import { TrackPanel } from './TrackPanel';
+import { UnmatchedPayments } from './UnmatchedPayments';
 import { useGuideMoney } from './useGuideMoney';
 import { useIncomeMarks } from './useIncomeMarks';
 import { usePaymentText } from './usePaymentText';
@@ -295,26 +295,10 @@ export function FixedGlance({
             />
           </View>
           {track.unmatchedPayments.length > 0 && (
-            <Text
-              style={{
-                fontSize: 12,
-                lineHeight: 1.5,
-                color: theme.pageTextLight,
-              }}
-            >
-              <Trans>
-                Not tied to a category yet, so not shown above:{' '}
-                {
-                  {
-                    unmatched: track.unmatchedPayments
-                      .map(p => `${p.name} (${day(p.date)})`)
-                      .join(', '),
-                  } as TransObjectLiteral
-                }
-                . Name the schedule in a category's template, or categorize one
-                of its payments, to place it.
-              </Trans>
-            </Text>
+            <UnmatchedPayments
+              payments={track.unmatchedPayments}
+              isNarrow={isNarrow}
+            />
           )}
         </>
       )}
