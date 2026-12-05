@@ -16,6 +16,7 @@ export function usePaymentText() {
   const day = (date: string) => monthUtils.format(date, 'MMM d', locale);
 
   const status = (payment: FixedPayment) => {
+    if (payment.isProjected) return t('Projected as paid by then');
     switch (payment.status) {
       case 'paid':
         return t('Paid');

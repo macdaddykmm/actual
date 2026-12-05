@@ -13,7 +13,7 @@ type TodayReturnProps = {
   scale: number;
 };
 
-/** Where today is while an earlier day is shown; tap it to come back */
+/** Where today is while another day is shown; tap it to come back */
 export function TodayReturn({ scrub, scale }: TodayReturnProps) {
   return (
     <Button

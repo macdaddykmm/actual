@@ -13,6 +13,8 @@ export type PaymentStatus =
   | 'overdue';
 
 export type FixedPayment = GuidePayment & {
+  /** Due by a day still ahead, so counted as paid on faith */
+  isProjected?: boolean;
   status: PaymentStatus;
   /** For a payment the envelope can't cover yet, what's missing */
   shortBy: number;
@@ -34,6 +36,8 @@ export type FixedRow = {
   needsFunding: number;
   /** The share of the next paycheck the plan would move in */
   comingSoon: number;
+  /** Of what's funded, what expected paychecks would add by then */
+  projectedFunding: number;
   /** Of what the envelope needs, what the next paycheck covers in time */
   coveredByPaycheck: number;
   /** The first payment neither the envelope nor the next paycheck covers */
@@ -54,7 +58,11 @@ export function getFixedRow(
   category: Pick<
     GuideTrackCategory,
     'id' | 'name' | 'planned' | 'budgeted' | 'funded' | 'spent' | 'balance'
-  > & { payments: GuidePayment[]; comingSoon?: number },
+  > & {
+    payments: Array<GuidePayment & { isProjected?: boolean }>;
+    comingSoon?: number;
+    projectedFunding?: number;
+  },
   today: string,
   /** When the next paycheck lands, if it's this month */
   nextPayday: string | null = null,
@@ -135,6 +143,7 @@ export function getFixedRow(
     stillToPay,
     needsFunding,
     comingSoon,
+    projectedFunding: category.projectedFunding ?? 0,
     coveredByPaycheck,
     nextShort,
     level,

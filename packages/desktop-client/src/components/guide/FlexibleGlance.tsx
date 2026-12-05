@@ -11,7 +11,7 @@ import { getPaceRow, getPaceScale } from './pace';
 import type { MonthProgress } from './pace';
 import { PaceLegend } from './PaceLegend';
 import { PaceTracks } from './PaceTracks';
-import { PastDayNote } from './PastDayNote';
+import { ShownDayNote } from './ShownDayNote';
 import { getCategoryOnDay } from './snapshot';
 import type { DayScrub } from './timeline';
 import { TrackedGroupsButton } from './TrackedGroupsButton';
@@ -40,8 +40,8 @@ export function FlexibleGlance({
   date,
   isNarrow,
 }: FlexibleGlanceProps) {
-  const incomeMarks = useIncomeMarks(track, progress.daysInMonth);
-  const isToday = scrub.day === scrub.today;
+  const today = `${scrub.month}-${String(scrub.today).padStart(2, '0')}`;
+  const incomeMarks = useIncomeMarks(track, progress.daysInMonth, date, today);
   const allGroups = track.groups.map(group => ({
     id: group.id,
     name: group.name,
@@ -55,7 +55,7 @@ export function FlexibleGlance({
       name: group.name,
       rows: group.categories.map(category =>
         getPaceRow(
-          getCategoryOnDay(category, date, isToday),
+          getCategoryOnDay(category, date, today, track.projections),
           progress.fraction,
         ),
       ),
@@ -97,12 +97,13 @@ export function FlexibleGlance({
               </Trans>
             </Text>
           )}
-          <PastDayNote track={track} scrub={scrub} />
+          <ShownDayNote track={track} scrub={scrub} />
           <View style={{ gap: 10, flexShrink: 0 }}>
             <PaceLegend
               isNarrow={isNarrow}
               hasComingSoon={rows.some(row => row.comingSoon > 0)}
               incomeMarks={incomeMarks}
+              isProjecting={scrub.day > scrub.today}
             />
             <PaceTracks
               groups={groups}

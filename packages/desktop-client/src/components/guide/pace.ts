@@ -28,6 +28,10 @@ export type PaceRow = {
   stillToFund: number;
   /** The share of the next paycheck the plan would move in (within the plan) */
   comingSoon: number;
+  /** Of what's spent, what's projected for a day still ahead */
+  projectedSpent: number;
+  /** Of what's funded, what expected paychecks would add by then */
+  projectedFunding: number;
   /**
    * How far spending has gone past what the envelope will hold once the plan
    * is funded (0 unless overspent)
@@ -85,7 +89,10 @@ export function getMonthProgress(
 }
 
 export function getPaceRow(
-  category: GuideTrackCategory,
+  category: GuideTrackCategory & {
+    projectedSpent?: number;
+    projectedFunding?: number;
+  },
   fraction: number,
 ): PaceRow {
   const hasTemplate = category.planned !== null;
@@ -133,6 +140,8 @@ export function getPaceRow(
     aheadBy,
     stillToFund,
     comingSoon: Math.min(category.comingSoon ?? 0, stillToFund),
+    projectedSpent: category.projectedSpent ?? 0,
+    projectedFunding: category.projectedFunding ?? 0,
     overspentBy,
     status,
   };

@@ -7,6 +7,7 @@ import type { FixedPayment, FixedRow, PaymentStatus } from './fixed';
 import {
   comingSoonColor,
   getFundedColor,
+  getProjectedBackground,
   RAIL_HEIGHT,
   unfundedBackground,
 } from './PaceRail';
@@ -20,8 +21,17 @@ type PaymentTimelineProps = {
   describe: (payment: FixedPayment) => string;
 };
 
-/** Where a payment of this status is drawn: filled once paid, ringed before */
-export function getMarkerStyle(status: PaymentStatus) {
+/**
+ * Where a payment of this status is drawn: filled once paid, ringed before,
+ * striped when it's only projected to be paid by a day still ahead
+ */
+export function getMarkerStyle(status: PaymentStatus, isProjected = false) {
+  if (isProjected) {
+    return {
+      background: getProjectedBackground(theme.reportsBlue),
+      border: `1.5px solid ${theme.reportsBlue}`,
+    };
+  }
   switch (status) {
     case 'paid':
       return { backgroundColor: theme.reportsBlue, border: 'none' };
@@ -143,7 +153,7 @@ export function PaymentTimeline({
             borderRadius: MARKER_SIZE / 2,
             boxSizing: 'border-box',
             zIndex: 2,
-            ...getMarkerStyle(payment.status),
+            ...getMarkerStyle(payment.status, payment.isProjected),
           }}
         />
       ))}

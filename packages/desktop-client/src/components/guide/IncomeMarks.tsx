@@ -28,7 +28,10 @@ export function IncomeMarks({ marks, scale }: IncomeMarksProps) {
             zIndex: 1,
           }}
         >
-          <IncomeGlyph isReceived={mark.isReceived} />
+          <IncomeGlyph
+            isReceived={mark.isReceived}
+            isProjected={mark.isProjected}
+          />
         </View>
       ))}
     </>

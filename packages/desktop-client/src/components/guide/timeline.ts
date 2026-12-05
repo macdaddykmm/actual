@@ -1,9 +1,9 @@
-/** Lets the "today" tag be dragged back to an earlier day of the month */
+/** Lets the "today" tag be dragged to another day of the month */
 export type DayScrub = {
   month: string;
   /** The day being shown */
   day: number;
-  /** The real today; the tag can't go past it */
+  /** The real today */
   today: number;
   daysInMonth: number;
   onDayChange: (day: number) => void;
@@ -16,6 +16,8 @@ export type IncomeMark = {
   fraction: number;
   /** Arrived, rather than still expected */
   isReceived: boolean;
+  /** Expected, but counted as arrived for a day still ahead */
+  isProjected: boolean;
   /** What it is, for its tooltip */
   label: string;
 };

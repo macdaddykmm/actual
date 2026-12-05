@@ -14,6 +14,9 @@ import { usePaymentText } from './usePaymentText';
 export function useIncomeMarks(
   track: GuideTrack,
   daysInMonth: number,
+  /** The day shown and the real today, to tell which expected income counts */
+  shownDate: string,
+  today: string,
 ): IncomeMark[] {
   const { t } = useTranslation();
   const money = useGuideMoney();
@@ -34,6 +37,8 @@ export function useIncomeMarks(
       key,
       fraction: dayFraction(first.date, daysInMonth),
       isReceived: first.isReceived,
+      isProjected:
+        !first.isReceived && shownDate > today && first.date <= shownDate,
       label: [
         day(first.date),
         first.isReceived ? t('Income received') : t('Income expected'),

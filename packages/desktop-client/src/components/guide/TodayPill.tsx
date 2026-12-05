@@ -23,8 +23,9 @@ type TodayPillProps = {
 };
 
 /**
- * The "today" tag over a panel's rails. Drag it (or use the arrow keys) to
- * see the month as it stood on an earlier day; it stops at today.
+ * The "today" tag over a panel's rails. Drag it (or use the arrow keys) back
+ * to see the month as it stood on an earlier day, or ahead to see it
+ * projected.
  */
 export function TodayPill({
   fraction,
@@ -36,8 +37,8 @@ export function TodayPill({
   const locale = useLocale();
   const [isDragging, setIsDragging] = useState(false);
 
-  const isPast = scrub !== undefined && scrub.day < scrub.today;
-  const label = isPast
+  const isOtherDay = scrub !== undefined && scrub.day !== scrub.today;
+  const label = isOtherDay
     ? monthUtils.format(
         `${scrub.month}-${String(scrub.day).padStart(2, '0')}`,
         'MMM d',
@@ -47,7 +48,7 @@ export function TodayPill({
 
   const moveTo = (day: number) => {
     if (!scrub) return;
-    const next = Math.max(1, Math.min(Math.round(day), scrub.today));
+    const next = Math.max(1, Math.min(Math.round(day), scrub.daysInMonth));
     if (next !== scrub.day) scrub.onDayChange(next);
   };
   const dayAt = (clientX: number) => {
@@ -76,7 +77,7 @@ export function TodayPill({
       ArrowRight: scrub.day + 1,
       ArrowUp: scrub.day + 1,
       Home: 1,
-      End: scrub.today,
+      End: scrub.daysInMonth,
     };
     if (event.key in steps) {
       event.preventDefault();
@@ -91,10 +92,12 @@ export function TodayPill({
         tabIndex: 0,
         'aria-label': t('Day shown'),
         'aria-valuemin': 1,
-        'aria-valuemax': scrub.today,
+        'aria-valuemax': scrub.daysInMonth,
         'aria-valuenow': scrub.day,
         'aria-valuetext': label,
-        title: t('Drag back to see an earlier day'),
+        title: t(
+          'Drag to see another day: back to how it was, ahead to how it could go',
+        ),
         onPointerDown,
         onPointerMove,
         onPointerUp: () => setIsDragging(false),

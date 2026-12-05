@@ -117,7 +117,7 @@ export function FixedIndicator({ row }: FixedIndicatorProps) {
                   borderRadius: 5,
                   boxSizing: 'border-box',
                   flexShrink: 0,
-                  ...getMarkerStyle(payment.status),
+                  ...getMarkerStyle(payment.status, payment.isProjected),
                 }}
               />
               <View style={{ flex: 1, minWidth: 0, gap: 1 }}>

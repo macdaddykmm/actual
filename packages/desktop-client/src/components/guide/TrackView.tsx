@@ -28,9 +28,9 @@ export function TrackView({ isNarrow }: TrackViewProps) {
   const month = monthUtils.currentMonth();
   const state = useGuideTrack(month);
   const progress = getMonthProgress(month);
-  // An earlier day picked by dragging the "today" tag back; null is today
+  // Another day picked by dragging the "today" tag; null is today
   const [pickedDay, setPickedDay] = useState<number | null>(null);
-  const day = Math.min(pickedDay ?? progress.day, progress.day);
+  const day = pickedDay ?? progress.day;
   const date = `${month}-${String(Math.max(day, 1)).padStart(2, '0')}`;
   const shownProgress = getMonthProgress(month, date);
   const scrub = {
@@ -39,7 +39,7 @@ export function TrackView({ isNarrow }: TrackViewProps) {
     today: progress.day,
     daysInMonth: progress.daysInMonth,
     onDayChange: (next: number) =>
-      setPickedDay(next >= progress.day ? null : next),
+      setPickedDay(next === progress.day ? null : next),
   };
 
   let content;

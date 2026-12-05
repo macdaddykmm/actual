@@ -84,7 +84,7 @@ export function PaceAxisLabels({
             }}
           />
         )}
-        {scrub && scrub.day < scrub.today && (
+        {scrub && scrub.day !== scrub.today && (
           <TodayReturn scrub={scrub} scale={scale} />
         )}
         {showToday && (

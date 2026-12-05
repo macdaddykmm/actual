@@ -71,10 +71,21 @@ export type GuideIncome = {
   uncategorizedCount: number;
 };
 
+export type GuideProjection = {
+  date: string;
+  budgeted: Record<CategoryEntity['id'], number>;
+};
+
 export type GuideTrack = {
   month: string;
   income: GuideIncome;
   groups: GuideTrackGroup[];
+  /**
+   * After each expected paycheck this month (in date order, counting the
+   * ones before it), what the templates would have budgeted to each
+   * templated category, for looking ahead
+   */
+  projections: GuideProjection[];
   /** Income that arrived this month and scheduled income still expected */
   incomeMoments: GuideIncomeMoment[];
   /**
@@ -118,6 +129,7 @@ export async function getGuideTrack({
   const payments = await getMonthPayments(month);
   const incomeMoments = await getIncomeMoments(month);
   const comingSoon = await getComingSoon(month, income.next);
+  const projections = await getProjections(month);
   const templates = await getCategoryTemplates();
   const dailySpending = await getDailySpending(month);
   const days = Number(monthUtils.lastDayOfMonth(month).slice(8));
@@ -176,6 +188,7 @@ export async function getGuideTrack({
     income,
     groups: result,
     incomeMoments,
+    projections,
     hasFundingHistory: hasHistory,
     unmatchedPayments: payments.unmatched,
     templateErrors: errors,
@@ -194,6 +207,31 @@ async function getComingSoon(
     next && monthUtils.monthFromDate(next.date) === month ? next.amount : 0;
   const { allocated, errors } = await dryRunTemplatesWithFunds(month, extra);
   return errors.length > 0 ? {} : allocated;
+}
+
+/**
+ * How the templates would share out each expected paycheck this month as it
+ * arrives, on top of what's ready to budget and the paychecks before it
+ */
+async function getProjections(month: string): Promise<GuideProjection[]> {
+  const byDate = new Map<string, number>();
+  for (const expected of await getExpectedIncome(month)) {
+    byDate.set(
+      expected.date,
+      (byDate.get(expected.date) ?? 0) + expected.amount,
+    );
+  }
+  const projections: GuideProjection[] = [];
+  let extra = 0;
+  for (const [date, amount] of [...byDate].sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
+    extra += amount;
+    const { allocated, errors } = await dryRunTemplatesWithFunds(month, extra);
+    if (errors.length > 0) break;
+    projections.push({ date, budgeted: allocated });
+  }
+  return projections;
 }
 
 async function getCategoryTemplates(): Promise<

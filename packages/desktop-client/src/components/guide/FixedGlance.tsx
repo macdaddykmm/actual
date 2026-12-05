@@ -20,8 +20,8 @@ import { IncomeGlyph } from './IncomeGlyph';
 import type { MonthProgress } from './pace';
 import { getFundedColor } from './PaceRail';
 import { PaceRowFigures } from './PaceRowFigures';
-import { PastDayNote } from './PastDayNote';
 import { getMarkerStyle } from './PaymentTimeline';
+import { ShownDayNote } from './ShownDayNote';
 import { getCategoryOnDay } from './snapshot';
 import type { DayScrub } from './timeline';
 import { TrackedGroupsButton } from './TrackedGroupsButton';
@@ -46,7 +46,10 @@ function sum(rows: FixedRow[], field: 'spent' | 'funded' | 'plan') {
   return rows.reduce((total, row) => total + row[field], 0);
 }
 
-const marker = (status: Parameters<typeof getMarkerStyle>[0]) => (
+const marker = (
+  status: Parameters<typeof getMarkerStyle>[0],
+  isProjected = false,
+) => (
   <View
     style={{
       width: 10,
@@ -54,7 +57,7 @@ const marker = (status: Parameters<typeof getMarkerStyle>[0]) => (
       borderRadius: 5,
       boxSizing: 'border-box',
       flexShrink: 0,
-      ...getMarkerStyle(status),
+      ...getMarkerStyle(status, isProjected),
     }}
   />
 );
@@ -77,8 +80,9 @@ export function FixedGlance({
     name: group.name,
   }));
   const [groupIds, setGroupIds] = useSectionGroups('fixed', allGroups);
-  const incomeMarks = useIncomeMarks(track, progress.daysInMonth);
-  const isToday = scrub.day === scrub.today;
+
+  const today = `${scrub.month}-${String(scrub.today).padStart(2, '0')}`;
+  const incomeMarks = useIncomeMarks(track, progress.daysInMonth, date, today);
 
   const groups = track.groups
     .filter(group => groupIds.includes(group.id))
@@ -88,7 +92,10 @@ export function FixedGlance({
       rows: group.categories.map(category =>
         // Counting on the next paycheck to cover bills is set aside for now
         getFixedRow(
-          { ...getCategoryOnDay(category, date, isToday), comingSoon: 0 },
+          {
+            ...getCategoryOnDay(category, date, today, track.projections),
+            comingSoon: 0,
+          },
           date,
         ),
       ),
@@ -169,7 +176,7 @@ export function FixedGlance({
               },
             ]}
           />
-          <PastDayNote track={track} scrub={scrub} />
+          <ShownDayNote track={track} scrub={scrub} />
           <View style={{ gap: 10, flexShrink: 0 }}>
             <GlanceLegend
               isNarrow={isNarrow}
@@ -212,6 +219,15 @@ export function FixedGlance({
                   ),
                   label: <Trans>Envelope covers through</Trans>,
                 },
+                ...(scrub.day > scrub.today
+                  ? [
+                      {
+                        key: 'projected',
+                        mark: marker('paid', true),
+                        label: <Trans>Projected as paid</Trans>,
+                      },
+                    ]
+                  : []),
                 ...(incomeMarks.some(mark => mark.isReceived)
                   ? [
                       {

@@ -42,6 +42,14 @@ export const comingSoonSwatch = `color-mix(in srgb, ${theme.pageTextSubdued} 32%
 /** Money the next paycheck will bring to the envelope: a quiet, solid gray */
 export const comingSoonColor = `color-mix(in srgb, ${theme.pageTextSubdued} 28%, ${theme.tableBackground})`;
 
+/**
+ * Money projected for a day still ahead: the real thing's color in stripes,
+ * so it reads as expected rather than done
+ */
+export function getProjectedBackground(color: string) {
+  return `repeating-linear-gradient(-45deg, ${color} 0 2.5px, color-mix(in srgb, ${color} 30%, ${theme.tableBackground}) 2.5px 5px)`;
+}
+
 type PaceRailProps = {
   row: PaceRow;
   /** How far past the plan the shared scale reaches (1 = the plan) */
@@ -68,6 +76,17 @@ export function PaceRail({ row, scale }: PaceRailProps) {
     scale,
   );
   const spentWidth = toPercent(row.spent, row.plan, scale);
+  const realFundedWidth = toPercent(
+    row.funded - row.projectedFunding,
+    row.plan,
+    scale,
+  );
+  const realSpentWidth = toPercent(
+    row.spent - row.projectedSpent,
+    row.plan,
+    scale,
+  );
+  const fundedColor = getFundedColor(row.status);
 
   const segment = {
     position: 'absolute' as const,
@@ -108,17 +127,42 @@ export function PaceRail({ row, scale }: PaceRailProps) {
             style={{
               ...segment,
               width: `${fundedWidth}%`,
-              backgroundColor: getFundedColor(row.status),
+              background:
+                row.projectedFunding > 0
+                  ? getProjectedBackground(fundedColor)
+                  : fundedColor,
             }}
           />
+          {row.projectedFunding > 0 && (
+            <View
+              style={{
+                ...segment,
+                width: `${realFundedWidth}%`,
+                backgroundColor: fundedColor,
+              }}
+            />
+          )}
           <View
             style={{
               ...segment,
               width: `${spentWidth}%`,
               minWidth: row.spent > 0 ? RAIL_HEIGHT : 0,
-              backgroundColor: spentColor,
+              background:
+                row.projectedSpent > 0
+                  ? getProjectedBackground(spentColor)
+                  : spentColor,
             }}
           />
+          {row.projectedSpent > 0 && row.spent > row.projectedSpent && (
+            <View
+              style={{
+                ...segment,
+                width: `${realSpentWidth}%`,
+                minWidth: RAIL_HEIGHT,
+                backgroundColor: spentColor,
+              }}
+            />
+          )}
         </>
       ) : (
         <View

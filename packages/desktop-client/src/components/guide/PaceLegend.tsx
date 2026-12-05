@@ -10,6 +10,7 @@ import { PaceLegendItem } from './PaceLegendItem';
 import {
   comingSoonSwatch,
   getFundedColor,
+  getProjectedBackground,
   getSpentColor,
   unfundedBackground,
 } from './PaceRail';
@@ -19,6 +20,8 @@ type PaceLegendProps = {
   isNarrow: boolean;
   /** Some track shows money the next paycheck brings */
   hasComingSoon?: boolean;
+  /** A day still ahead is shown, so some amounts are projections */
+  isProjecting?: boolean;
   /** Income marked in the header, to explain the kinds that appear */
   incomeMarks?: IncomeMark[];
   style?: CSSProperties;
@@ -36,6 +39,7 @@ export function PaceLegend({
   isNarrow,
   hasComingSoon = false,
   incomeMarks = [],
+  isProjecting = false,
   style,
 }: PaceLegendProps) {
   return (
@@ -105,6 +109,20 @@ export function PaceLegend({
       >
         <Trans>End of plan</Trans>
       </PaceLegendItem>
+      {isProjecting && (
+        <PaceLegendItem
+          mark={
+            <View
+              style={{
+                ...swatch,
+                background: getProjectedBackground(getSpentColor('on-pace')),
+              }}
+            />
+          }
+        >
+          <Trans>Projected</Trans>
+        </PaceLegendItem>
+      )}
       {incomeMarks.some(mark => mark.isReceived) && (
         <PaceLegendItem mark={<IncomeGlyph isReceived />}>
           <Trans>Income received</Trans>
