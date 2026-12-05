@@ -10,6 +10,11 @@ export type PlanTierId =
   | 'savings'
   | 'rest';
 
+/** The space between the parts of Plan mode */
+export function planGap(isNarrow: boolean) {
+  return isNarrow ? 22 : 28;
+}
+
 /** The columns of a plan row on wide screens */
 export const PLAN_ROW_COLUMNS = 'minmax(200px, 1fr) 100px 130px 130px 120px';
 

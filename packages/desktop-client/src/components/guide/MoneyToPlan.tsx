@@ -1,7 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Trans } from 'react-i18next';
 
-import { Button } from '@actual-app/components/button';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -13,7 +12,10 @@ import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
 import { useLocale } from '#hooks/useLocale';
 
+import { PlanActions } from './PlanActions';
 import { PlanCard } from './PlanCard';
+import { planGap } from './planning';
+import { PlanPinnedBar } from './PlanPinnedBar';
 import { useGuideMoney } from './useGuideMoney';
 import { usePaymentText } from './usePaymentText';
 
@@ -60,144 +62,150 @@ export function MoneyToPlan({
     locale,
   );
 
+  // Once most of the card has scrolled away, a slim bar takes its place
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [isPinned, setIsPinned] = useState(false);
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsPinned(entry.intersectionRatio < 0.5),
+      { threshold: [0, 0.25, 0.5, 0.75, 1] },
+    );
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <PlanCard
-      style={{
-        gap: 14,
-        // Stays in view while scrolling through the envelopes
-        position: 'sticky',
-        top: 0,
-        zIndex: 2,
-        boxShadow: `0 6px 12px -8px color-mix(in srgb, ${theme.pageText} 30%, transparent)`,
-      }}
-    >
+    <>
       <View
         style={{
-          flexDirection: isNarrow ? 'column' : 'row',
-          alignItems: isNarrow ? 'flex-start' : 'flex-end',
-          justifyContent: 'space-between',
-          gap: 14,
+          // Takes no room in the page; its bar hangs over the envelopes
+          position: 'sticky',
+          top: 0,
+          zIndex: 2,
+          height: 0,
+          marginBottom: -planGap(isNarrow),
         }}
       >
-        <View style={{ gap: 4 }}>
-          <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
-            <Trans>Ready to budget</Trans>
-          </Text>
-          <Text
+        {isPinned && (
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+            <PlanPinnedBar
+              available={available}
+              entered={entered}
+              hasSuggestions={hasSuggestions}
+              isSaving={isSaving}
+              onFill={onFill}
+              onClear={onClear}
+              onSave={onSave}
+              isNarrow={isNarrow}
+            />
+          </View>
+        )}
+      </View>
+      <View ref={cardRef} style={{ flexShrink: 0 }}>
+        <PlanCard style={{ gap: 14 }}>
+          <View
             style={{
-              fontSize: 28,
-              fontWeight: 600,
-              color: available < 0 ? theme.errorText : theme.pageText,
+              flexDirection: isNarrow ? 'column' : 'row',
+              alignItems: isNarrow ? 'stretch' : 'flex-end',
+              justifyContent: 'space-between',
+              gap: 14,
             }}
           >
-            <PrivacyFilter>
-              <FinancialText>{money(available)}</FinancialText>
-            </PrivacyFilter>
-          </Text>
-          <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
-            {latest ? (
-              <Trans>
-                Latest income:{' '}
+            <View style={{ gap: 4 }}>
+              <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
+                <Trans>Ready to budget</Trans>
+              </Text>
+              <Text
+                style={{
+                  fontSize: 28,
+                  fontWeight: 600,
+                  color: available < 0 ? theme.errorText : theme.pageText,
+                }}
+              >
                 <PrivacyFilter>
-                  <FinancialText>
-                    {{ amount: money(latest.amount) } as TransObjectLiteral}
-                  </FinancialText>
-                </PrivacyFilter>{' '}
-                {{ name: latest.name } as TransObjectLiteral} on{' '}
-                {{ date: day(latest.date) } as TransObjectLiteral}
-              </Trans>
-            ) : (
+                  <FinancialText>{money(available)}</FinancialText>
+                </PrivacyFilter>
+              </Text>
+              <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
+                {latest ? (
+                  <Trans>
+                    Latest income:{' '}
+                    <PrivacyFilter>
+                      <FinancialText>
+                        {{ amount: money(latest.amount) } as TransObjectLiteral}
+                      </FinancialText>
+                    </PrivacyFilter>{' '}
+                    {{ name: latest.name } as TransObjectLiteral} on{' '}
+                    {{ date: day(latest.date) } as TransObjectLiteral}
+                  </Trans>
+                ) : (
+                  <Trans>
+                    Carried over from {{ lastMonth } as TransObjectLiteral},
+                    before this month's income arrives
+                  </Trans>
+                )}
+              </Text>
+              <Text style={{ fontSize: 13, color: theme.pageText }}>
+                {next ? (
+                  <Trans>
+                    Next income:{' '}
+                    {{ date: day(next.date) } as TransObjectLiteral} from{' '}
+                    {{ name: next.name } as TransObjectLiteral}
+                  </Trans>
+                ) : (
+                  <Trans>No more income scheduled this month</Trans>
+                )}
+              </Text>
+              {/* Always shown, so the card keeps its size as amounts change */}
+              <Text
+                style={{
+                  fontSize: 13,
+                  color: left < 0 ? theme.errorText : theme.pageTextLight,
+                }}
+              >
+                {left < 0 ? (
+                  <Trans>
+                    <PrivacyFilter>
+                      <FinancialText>
+                        {{ over: money(-left) } as TransObjectLiteral}
+                      </FinancialText>
+                    </PrivacyFilter>{' '}
+                    more than you have
+                  </Trans>
+                ) : (
+                  <Trans>
+                    <PrivacyFilter>
+                      <FinancialText>
+                        {{ left: money(left) } as TransObjectLiteral}
+                      </FinancialText>
+                    </PrivacyFilter>{' '}
+                    left after these
+                  </Trans>
+                )}
+              </Text>
+            </View>
+            <PlanActions
+              entered={entered}
+              hasSuggestions={hasSuggestions}
+              isSaving={isSaving}
+              onFill={onFill}
+              onClear={onClear}
+              onSave={onSave}
+              isStacked={isNarrow}
+            />
+          </View>
+          {entered === 0 && (
+            <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
               <Trans>
-                Carried over from {{ lastMonth } as TransObjectLiteral}, before
-                this month's income arrives
+                Enter amounts below, or use the suggestions, then choose Move
+                into envelopes to finish. Nothing changes until you do.
               </Trans>
-            )}
-          </Text>
-          <Text style={{ fontSize: 13, color: theme.pageText }}>
-            {next ? (
-              <Trans>
-                This has to last until{' '}
-                {{ date: day(next.date) } as TransObjectLiteral}, when{' '}
-                <PrivacyFilter>
-                  <FinancialText>
-                    {{ amount: money(next.amount) } as TransObjectLiteral}
-                  </FinancialText>
-                </PrivacyFilter>{' '}
-                from {{ name: next.name } as TransObjectLiteral} is expected.
-              </Trans>
-            ) : (
-              <Trans>
-                No more income is scheduled, so this has to last the rest of the
-                month.
-              </Trans>
-            )}
-          </Text>
-        </View>
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: 8,
-          }}
-        >
-          {entered !== 0 && (
-            <Text
-              style={{
-                fontSize: 13,
-                color: left < 0 ? theme.errorText : theme.pageTextLight,
-                marginRight: 4,
-              }}
-            >
-              {left < 0 ? (
-                <Trans>
-                  <PrivacyFilter>
-                    <FinancialText>
-                      {{ over: money(-left) } as TransObjectLiteral}
-                    </FinancialText>
-                  </PrivacyFilter>{' '}
-                  more than you have
-                </Trans>
-              ) : (
-                <Trans>
-                  <PrivacyFilter>
-                    <FinancialText>
-                      {{ left: money(left) } as TransObjectLiteral}
-                    </FinancialText>
-                  </PrivacyFilter>{' '}
-                  left after these
-                </Trans>
-              )}
             </Text>
           )}
-          {hasSuggestions && (
-            <Button onPress={onFill} isDisabled={isSaving}>
-              <Trans>Use suggestions</Trans>
-            </Button>
-          )}
-          {entered !== 0 && (
-            <Button variant="bare" onPress={onClear} isDisabled={isSaving}>
-              <Trans>Clear</Trans>
-            </Button>
-          )}
-          <Button
-            variant="primary"
-            onPress={onSave}
-            isDisabled={isSaving || entered === 0}
-          >
-            <Trans>Move into envelopes</Trans>
-          </Button>
-        </View>
+        </PlanCard>
       </View>
-      {/* Kept short on phones, where the card stays pinned over the list */}
-      {entered === 0 && !isNarrow && (
-        <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
-          <Trans>
-            Enter amounts below, or use the suggestions, then choose Move into
-            envelopes to finish. Nothing changes until you do.
-          </Trans>
-        </Text>
-      )}
-    </PlanCard>
+    </>
   );
 }

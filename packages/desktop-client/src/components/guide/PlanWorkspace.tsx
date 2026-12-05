@@ -18,7 +18,7 @@ import { GlancePlaceholder } from './GlancePlaceholder';
 import { MoneyToPlan } from './MoneyToPlan';
 import { PlanCheckBack } from './PlanCheckBack';
 import { PlanFinish } from './PlanFinish';
-import { getPlanNeeds, PLAN_TIER_ORDER } from './planning';
+import { getPlanNeeds, PLAN_TIER_ORDER, planGap } from './planning';
 import type { PlanTierId } from './planning';
 import { PlanTier } from './PlanTier';
 import { TrackMessage } from './TrackMessage';
@@ -144,7 +144,7 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
     <View
       style={{
         flexShrink: 0,
-        gap: isNarrow ? 22 : 28,
+        gap: planGap(isNarrow),
         maxWidth: 1120,
         paddingTop: isNarrow ? 12 : 20,
         paddingBottom: isNarrow ? 120 : 40,

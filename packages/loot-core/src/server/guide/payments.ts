@@ -120,8 +120,8 @@ export async function getMonthPayments(
 
 /**
  * The category each schedule pays from: named by a category's schedule
- * template, else where its own transactions were filed, else where its
- * payee's recent spending was filed
+ * template, else set by the schedule's own rule, else where its own
+ * transactions were filed, else where its payee's recent spending was filed
  */
 async function getScheduleCategories(
   schedules: ScheduleEntity[],
@@ -155,6 +155,18 @@ async function getScheduleCategories(
       byTemplate.get(schedule.id) ??
       byTemplate.get((schedule.name || '').trim());
     if (categoryId) result.set(schedule.id, categoryId);
+  }
+
+  // A schedule's rule can file its payments itself
+  for (const schedule of schedules) {
+    if (result.has(schedule.id)) continue;
+    const action = (schedule._actions ?? []).find(
+      a => a.op === 'set' && a.field === 'category',
+    );
+    const categoryId = action && 'value' in action ? action.value : null;
+    if (typeof categoryId === 'string' && expenseIds.has(categoryId)) {
+      result.set(schedule.id, categoryId);
+    }
   }
 
   const { data: own }: { data: { schedule: string; category: string }[] } =
