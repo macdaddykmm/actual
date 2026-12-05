@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Trans } from 'react-i18next';
 
@@ -18,10 +18,12 @@ import { GlancePlaceholder } from './GlancePlaceholder';
 import { MoneyToPlan } from './MoneyToPlan';
 import { PlanCheckBack } from './PlanCheckBack';
 import { PlanFinish } from './PlanFinish';
+import { takePlanSection } from './planFocus';
 import { getPlanNeeds, PLAN_TIER_ORDER, planGap } from './planning';
 import type { PlanTierId } from './planning';
 import { PlanTier } from './PlanTier';
 import { TrackMessage } from './TrackMessage';
+import { UnmatchedPayments } from './UnmatchedPayments';
 import { usePaymentText } from './usePaymentText';
 import { useSectionGroups } from './useSectionGroups';
 
@@ -45,6 +47,14 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
   const [savings] = useSectionGroups('savings', allGroups);
   const [values, setValues] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
+
+  // Track mode can send you straight to the bills without a category
+  const unplacedRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (takePlanSection() === 'unplaced-bills') {
+      unplacedRef.current?.scrollIntoView({ block: 'start' });
+    }
+  }, []);
 
   const next = track.income.next;
   const nextIncomeDate =
@@ -182,6 +192,18 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
         <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
           <Trans>What's still needed below waits for the next income.</Trans>
         </Text>
+      )}
+      {track.unmatchedPayments.length > 0 && (
+        <View
+          ref={unplacedRef}
+          // Clear of the pinned Ready to budget bar
+          style={{ scrollMarginTop: 72, flexShrink: 0 }}
+        >
+          <UnmatchedPayments
+            payments={track.unmatchedPayments}
+            isNarrow={isNarrow}
+          />
+        </View>
       )}
       {needs.length === 0 ? (
         <TrackMessage>

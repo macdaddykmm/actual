@@ -70,70 +70,73 @@ export function UnmatchedPayments({
   };
 
   return (
-    <View
-      style={{
-        gap: 8,
-        padding: '12px 16px',
-        borderRadius: 6,
-        border: `1px solid ${theme.tableBorder}`,
-        backgroundColor: theme.tableBackground,
-        flexShrink: 0,
-      }}
-    >
+    <View style={{ gap: 8, flexShrink: 0 }}>
       <View style={{ gap: 2 }}>
-        <Text style={{ fontSize: 14, fontWeight: 600, color: theme.pageText }}>
-          <Trans>Bills without an envelope</Trans>
+        <Text style={{ fontSize: 16, fontWeight: 600, color: theme.pageText }}>
+          <Trans>Bills without a category</Trans>
         </Text>
-        <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
+        <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
           <Trans>
             Pick the category each one is paid from. Guide adds a schedule
-            template for it to that category, so it's budgeted there too.
+            template for it to that category, so it's planned and tracked there.
           </Trans>
         </Text>
       </View>
-      {schedules.map(payment => (
-        <View
-          key={payment.scheduleId}
-          style={{
-            flexDirection: isNarrow ? 'column' : 'row',
-            alignItems: isNarrow ? 'stretch' : 'center',
-            justifyContent: 'space-between',
-            gap: isNarrow ? 6 : 12,
-            paddingTop: 8,
-            borderTop: `1px solid ${theme.tableBorder}`,
-          }}
-        >
-          <View style={{ minWidth: 0 }}>
-            <Text style={{ fontSize: 13, color: theme.pageText }}>
-              {payment.name || t('Unnamed schedule')}
-            </Text>
-            <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
-              <PrivacyFilter>
-                <FinancialText>{money(payment.amount)}</FinancialText>
-              </PrivacyFilter>{' '}
-              · {day(payment.date)}
-              {failedId === payment.scheduleId && (
-                <Text style={{ color: theme.errorText }}>
-                  {' '}
-                  · <Trans>Couldn't save, try again</Trans>
-                </Text>
-              )}
-            </Text>
+      <View
+        style={{
+          border: `1px solid ${theme.tableBorder}`,
+          borderRadius: 6,
+          backgroundColor: theme.tableBackground,
+          overflow: 'hidden',
+        }}
+      >
+        {schedules.map((payment, index) => (
+          <View
+            key={payment.scheduleId}
+            style={{
+              flexDirection: isNarrow ? 'column' : 'row',
+              alignItems: isNarrow ? 'stretch' : 'center',
+              justifyContent: 'space-between',
+              gap: isNarrow ? 6 : 12,
+              padding: isNarrow ? '10px 14px' : '10px 20px',
+              borderTop:
+                index === 0 ? undefined : `1px solid ${theme.tableBorder}`,
+            }}
+          >
+            <View style={{ minWidth: 0 }}>
+              <Text style={{ fontSize: 13, color: theme.pageText }}>
+                {payment.name || t('Unnamed schedule')}
+              </Text>
+              <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
+                <PrivacyFilter>
+                  <FinancialText>{money(payment.amount)}</FinancialText>
+                </PrivacyFilter>{' '}
+                · {day(payment.date)}
+                {failedId === payment.scheduleId && (
+                  <Text style={{ color: theme.errorText }}>
+                    {' '}
+                    · <Trans>Couldn't save, try again</Trans>
+                  </Text>
+                )}
+              </Text>
+            </View>
+            <Select
+              options={options}
+              value=""
+              defaultLabel={
+                savingId === payment.scheduleId
+                  ? t('Saving…')
+                  : t('Choose a category')
+              }
+              disabled={savingId !== null}
+              onChange={categoryId =>
+                void assign(payment.scheduleId, categoryId)
+              }
+              style={{ minWidth: isNarrow ? undefined : 200 }}
+            />
           </View>
-          <Select
-            options={options}
-            value=""
-            defaultLabel={
-              savingId === payment.scheduleId
-                ? t('Saving…')
-                : t('Choose a category')
-            }
-            disabled={savingId !== null}
-            onChange={categoryId => void assign(payment.scheduleId, categoryId)}
-            style={{ minWidth: isNarrow ? undefined : 200 }}
-          />
-        </View>
-      ))}
+        ))}
+      </View>
     </View>
   );
 }

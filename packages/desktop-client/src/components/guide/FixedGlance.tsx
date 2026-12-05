@@ -26,7 +26,7 @@ import type { DayScrub } from './timeline';
 import { TrackedGroupsButton } from './TrackedGroupsButton';
 import { TrackMessage } from './TrackMessage';
 import { TrackPanel } from './TrackPanel';
-import { UnmatchedPayments } from './UnmatchedPayments';
+import { UnplacedBillsWarning } from './UnplacedBillsWarning';
 import { useGuideMoney } from './useGuideMoney';
 import { useIncomeMarks } from './useIncomeMarks';
 import { usePaymentText } from './usePaymentText';
@@ -295,10 +295,7 @@ export function FixedGlance({
             />
           </View>
           {track.unmatchedPayments.length > 0 && (
-            <UnmatchedPayments
-              payments={track.unmatchedPayments}
-              isNarrow={isNarrow}
-            />
+            <UnplacedBillsWarning payments={track.unmatchedPayments} />
           )}
         </>
       )}
