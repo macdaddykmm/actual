@@ -1,0 +1,221 @@
+import React, { useState } from 'react';
+import type { ReactNode } from 'react';
+import { Trans } from 'react-i18next';
+
+import { Text } from '@actual-app/components/text';
+import { theme } from '@actual-app/components/theme';
+import { View } from '@actual-app/components/view';
+import { send } from '@actual-app/core/platform/client/connection';
+import type { GuideTrack } from '@actual-app/core/server/guide/track';
+import * as monthUtils from '@actual-app/core/shared/months';
+import {
+  currencyToInteger,
+  integerToCurrency,
+} from '@actual-app/core/shared/util';
+import type { TransObjectLiteral } from '@actual-app/core/types/util';
+
+import { GlancePlaceholder } from './GlancePlaceholder';
+import { MoneyToPlan } from './MoneyToPlan';
+import { PlanCheckBack } from './PlanCheckBack';
+import { PlanFinish } from './PlanFinish';
+import { getPlanNeeds, PLAN_TIER_ORDER } from './planning';
+import type { PlanTierId } from './planning';
+import { PlanTier } from './PlanTier';
+import { TrackMessage } from './TrackMessage';
+import { usePaymentText } from './usePaymentText';
+import { useSectionGroups } from './useSectionGroups';
+
+type PlanWorkspaceProps = {
+  track: GuideTrack;
+  isNarrow: boolean;
+};
+
+/**
+ * Plan the money that's ready to budget: what's on hand up top, then every
+ * envelope that needs money, most urgent first, each with a suggestion
+ * and room for your own amount
+ */
+export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
+  const { day } = usePaymentText();
+  const allGroups = track.groups.map(group => ({
+    id: group.id,
+    name: group.name,
+  }));
+  const [flexible] = useSectionGroups('flexible', allGroups);
+  const [savings] = useSectionGroups('savings', allGroups);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [isSaving, setIsSaving] = useState(false);
+
+  const next = track.income.next;
+  const nextIncomeDate =
+    next && monthUtils.monthFromDate(next.date) === track.month
+      ? next.date
+      : null;
+  const needs = getPlanNeeds({
+    groups: track.groups,
+    sections: { flexible, savings },
+    available: track.income.toBudget,
+    today: monthUtils.currentDay(),
+    nextIncomeDate,
+    month: track.month,
+  });
+
+  const amountOf = (key: string) => currencyToInteger(values[key] ?? '') ?? 0;
+  const entered = needs.reduce((total, need) => total + amountOf(need.key), 0);
+  const hasSuggestions = needs.some(need => need.suggested > 0);
+
+  const setAmount = (key: string, amount: number) =>
+    setValues(current => ({ ...current, [key]: integerToCurrency(amount) }));
+
+  const save = async () => {
+    const byCategory = new Map<string, number>();
+    for (const need of needs) {
+      const amount = amountOf(need.key);
+      if (amount !== 0) {
+        byCategory.set(
+          need.categoryId,
+          (byCategory.get(need.categoryId) ?? 0) + amount,
+        );
+      }
+    }
+    const budgeted = new Map(
+      track.groups
+        .flatMap(group => group.categories)
+        .map(category => [category.id, category.budgeted]),
+    );
+    setIsSaving(true);
+    try {
+      for (const [category, amount] of byCategory) {
+        await send('budget/budget-amount', {
+          month: track.month,
+          category,
+          amount: (budgeted.get(category) ?? 0) + amount,
+        });
+      }
+      setValues({});
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const until = nextIncomeDate ? day(nextIncomeDate) : null;
+  const tiers: Record<PlanTierId, { title: ReactNode; subtitle: ReactNode }> = {
+    overspent: {
+      title: <Trans>Cover overspending</Trans>,
+      subtitle: <Trans>Envelopes already spent past what they hold</Trans>,
+    },
+    bills: {
+      title: until ? (
+        <Trans>Bills due before {{ until } as TransObjectLiteral}</Trans>
+      ) : (
+        <Trans>Bills still due this month</Trans>
+      ),
+      subtitle: (
+        <Trans>Scheduled payments the envelope has to hold in time</Trans>
+      ),
+    },
+    spending: {
+      title: until ? (
+        <Trans>Spending until {{ until } as TransObjectLiteral}</Trans>
+      ) : (
+        <Trans>Spending for the rest of the month</Trans>
+      ),
+      subtitle: (
+        <Trans>
+          Variable spending, a week at a time, to last until the next income
+        </Trans>
+      ),
+    },
+    savings: {
+      title: <Trans>Savings this month</Trans>,
+      subtitle: <Trans>This month's share toward your funds</Trans>,
+    },
+    rest: {
+      title: <Trans>The rest of the month</Trans>,
+      subtitle: (
+        <Trans>What the plan still sets aside once the above is covered</Trans>
+      ),
+    },
+  };
+
+  const isAllPlanned = track.income.toBudget <= 0 && entered === 0;
+
+  return (
+    <View
+      style={{
+        flexShrink: 0,
+        gap: isNarrow ? 22 : 28,
+        maxWidth: 1120,
+        paddingTop: isNarrow ? 12 : 20,
+        paddingBottom: isNarrow ? 120 : 40,
+      }}
+    >
+      <GlancePlaceholder title={<Trans>Monthly objectives</Trans>}>
+        <Trans>
+          A reminder of what you're working toward this month, kept at the top
+          of every plan.
+        </Trans>
+      </GlancePlaceholder>
+      {isAllPlanned ? (
+        <PlanCheckBack track={track} />
+      ) : (
+        <MoneyToPlan
+          track={track}
+          entered={entered}
+          hasSuggestions={hasSuggestions}
+          isSaving={isSaving}
+          onFill={() =>
+            setValues(
+              Object.fromEntries(
+                needs
+                  .filter(need => need.suggested > 0)
+                  .map(need => [need.key, integerToCurrency(need.suggested)]),
+              ),
+            )
+          }
+          onClear={() => setValues({})}
+          onSave={() => void save()}
+          isNarrow={isNarrow}
+        />
+      )}
+      {isAllPlanned && needs.length > 0 && (
+        <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
+          <Trans>What's still needed below waits for the next income.</Trans>
+        </Text>
+      )}
+      {needs.length === 0 ? (
+        <TrackMessage>
+          <Trans>Every envelope holds what this month's plan asks of it.</Trans>
+        </TrackMessage>
+      ) : (
+        PLAN_TIER_ORDER.map(tier => {
+          const tierNeeds = needs.filter(need => need.tier === tier);
+          if (tierNeeds.length === 0) return null;
+          return (
+            <PlanTier
+              key={tier}
+              title={tiers[tier].title}
+              subtitle={tiers[tier].subtitle}
+              needs={tierNeeds}
+              values={values}
+              onChange={(key, value) =>
+                setValues(current => ({ ...current, [key]: value }))
+              }
+              onUseAmount={setAmount}
+              isNarrow={isNarrow}
+            />
+          );
+        })
+      )}
+      {!isAllPlanned && needs.length > 0 && (
+        <PlanFinish
+          entered={entered}
+          available={track.income.toBudget}
+          isSaving={isSaving}
+          onSave={() => void save()}
+          isNarrow={isNarrow}
+        />
+      )}
+    </View>
+  );
+}

@@ -59,7 +59,7 @@ export function Guide() {
         </View>
       )}
       {mode === 'plan' ? (
-        <PlanView isNarrow={isNarrowWidth} onTrack={() => setMode('track')} />
+        <PlanView isNarrow={isNarrowWidth} />
       ) : (
         <TrackView isNarrow={isNarrowWidth} />
       )}
