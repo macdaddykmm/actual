@@ -11,6 +11,7 @@ describe('parseSidebarMenuItems', () => {
   it('returns the defaults when nothing is saved', () => {
     expect(parseSidebarMenuItems(undefined)).toEqual([
       { id: 'budget', hidden: false },
+      { id: 'guide', hidden: false },
       { id: 'reports', hidden: false },
       { id: 'schedules', hidden: false },
       { id: 'payees', hidden: true },
@@ -30,6 +31,7 @@ describe('parseSidebarMenuItems', () => {
     const saved = [
       { id: 'payees', hidden: false },
       { id: 'budget', hidden: false },
+      { id: 'guide', hidden: false },
       { id: 'reports', hidden: false },
       { id: 'schedules', hidden: true },
       { id: 'tags', hidden: true },
@@ -53,7 +55,7 @@ describe('parseSidebarMenuItems', () => {
     expect(items.filter(item => item.id === 'reports')).toEqual([
       { id: 'reports', hidden: false },
     ]);
-    expect(items).toHaveLength(7);
+    expect(items).toHaveLength(8);
   });
 
   it('inserts missing pages at their default position', () => {
@@ -65,6 +67,7 @@ describe('parseSidebarMenuItems', () => {
     );
 
     expect(items.map(item => item.id)).toEqual([
+      'guide',
       'reports',
       'schedules',
       'budget',
@@ -77,7 +80,7 @@ describe('parseSidebarMenuItems', () => {
     expect(items.find(item => item.id === 'payees')?.hidden).toBe(true);
   });
 
-  it('always keeps budget and reports in the sidebar', () => {
+  it('always keeps budget, guide and reports in the sidebar', () => {
     const items = parseSidebarMenuItems(
       JSON.stringify(
         getDefaultSidebarMenuItems().map(item => ({ ...item, hidden: true })),
@@ -86,6 +89,7 @@ describe('parseSidebarMenuItems', () => {
 
     expect(items.filter(item => !item.hidden)).toEqual([
       { id: 'budget', hidden: false },
+      { id: 'guide', hidden: false },
       { id: 'reports', hidden: false },
     ]);
   });
@@ -96,6 +100,7 @@ describe('parseSidebarStartPage', () => {
     JSON.stringify([
       { id: 'reports', hidden: false },
       { id: 'budget', hidden: false },
+      { id: 'guide', hidden: false },
       { id: 'schedules', hidden: true },
     ]),
   );
@@ -112,7 +117,9 @@ describe('parseSidebarStartPage', () => {
 });
 
 describe('moveSidebarMenuItem', () => {
-  const items = getDefaultSidebarMenuItems().slice(0, 3);
+  const items = getDefaultSidebarMenuItems().filter(item =>
+    ['budget', 'reports', 'schedules'].includes(item.id),
+  );
 
   it('moves a page before the target', () => {
     expect(

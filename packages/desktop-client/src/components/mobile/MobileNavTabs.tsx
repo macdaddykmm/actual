@@ -8,6 +8,7 @@ import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import {
   SvgAdd,
   SvgCog,
+  SvgDirections,
   SvgPiggyBank,
   SvgReports,
   SvgWallet,
@@ -18,10 +19,10 @@ import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import { useDrag } from '@use-gesture/react';
 
+import { useFeatureFlag } from '#hooks/useFeatureFlag';
 import { useIsTestEnv } from '#hooks/useIsTestEnv';
 import { useScrollListener } from '#hooks/useScrollListener';
 
-const COLUMN_COUNT = 3;
 const ROW_COUNT = 2;
 const PILL_HEIGHT = 15;
 const ROW_HEIGHT = 70;
@@ -39,12 +40,15 @@ export function MobileNavTabs() {
   const [navbarState, setNavbarState] = useState<'default' | 'open' | 'hidden'>(
     'default',
   );
+  const isGuideEnabled = useFeatureFlag('guide');
+  // Guide takes a spot in the first row, next to Budget
+  const columnCount = isGuideEnabled ? 4 : 3;
 
   const navTabStyle = {
-    flex: `1 1 ${100 / COLUMN_COUNT}%`,
+    flex: `1 1 ${100 / columnCount}%`,
     height: ROW_HEIGHT,
     padding: 10,
-    maxWidth: `${100 / COLUMN_COUNT}%`,
+    maxWidth: `${100 / columnCount}%`,
   };
 
   const [{ y }, api] = useSpring(() => ({ from: { y: OPEN_DEFAULT_Y } }), []);
@@ -94,6 +98,16 @@ export function MobileNavTabs() {
       style: navTabStyle,
       Icon: SvgWallet,
     },
+    ...(isGuideEnabled
+      ? [
+          {
+            name: t('Guide'),
+            path: '/guide',
+            style: navTabStyle,
+            Icon: SvgDirections,
+          },
+        ]
+      : []),
     {
       name: t('Transaction'),
       path: '/transactions/new',

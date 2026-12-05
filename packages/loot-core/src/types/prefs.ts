@@ -12,7 +12,8 @@ export type FeatureFlag =
   | 'sankeyReport'
   | 'akahuBankSync'
   | 'mobileCalculator'
-  | 'monteCarloReport';
+  | 'monteCarloReport'
+  | 'guide';
 
 /**
  * Cross-device preferences. These sync across devices when they are changed.
@@ -44,6 +45,8 @@ export type SyncedPrefs = Partial<
     | `show-group-${string}`
     | 'sidebar-menu-items'
     | 'sidebar-start-page'
+    // Category group ids Guide's Track mode follows, as a JSON array
+    | 'guide.trackedGroups'
     | 'sync-transfer-date'
     // Number of minutes between automatic bank syncs. '0' (or unset) disables
     // automatic syncing.
@@ -106,6 +109,8 @@ export type LocalPrefs = Partial<{
   /** Show what the budget templates plan for each month, before it's funded */
   'budget.showPlan': boolean;
   'budget.startMonth': string;
+  /** Whether Guide opens in Plan or Track mode */
+  'guide.mode': 'plan' | 'track';
   'flags.updateNotificationShownForVersion': string;
   'tour.introSeen': boolean;
   'schedules.showCompleted': boolean;

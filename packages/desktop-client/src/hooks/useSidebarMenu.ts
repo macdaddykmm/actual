@@ -9,6 +9,7 @@ import type {
   SidebarMenuItem,
   SidebarMenuItemId,
 } from '#components/sidebar/sidebarMenu';
+import { useFeatureFlag } from '#hooks/useFeatureFlag';
 import { useIsTestEnv } from '#hooks/useIsTestEnv';
 import { useSyncedPref } from '#hooks/useSyncedPref';
 import { useSyncServerStatus } from '#hooks/useSyncServerStatus';
@@ -22,9 +23,10 @@ export function useSidebarMenu() {
   const syncServerStatus = useSyncServerStatus();
   const isTestEnv = useIsTestEnv();
   const isUsingServer = syncServerStatus !== 'no-server' || isTestEnv;
+  const isGuideEnabled = useFeatureFlag('guide');
 
   const isItemAvailable = (id: SidebarMenuItemId) =>
-    id !== 'bank-sync' || isUsingServer;
+    (id !== 'bank-sync' || isUsingServer) && (id !== 'guide' || isGuideEnabled);
 
   const items = parseSidebarMenuItems(itemsPref);
   const availableItems = items.filter(item => isItemAvailable(item.id));
