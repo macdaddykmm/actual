@@ -92,7 +92,9 @@ export async function getMonthPlan({
   };
 }
 
-async function getExpectedIncome(month: string): Promise<MonthPlanIncome[]> {
+export async function getExpectedIncome(
+  month: string,
+): Promise<MonthPlanIncome[]> {
   const monthStart = monthUtils.firstDayOfMonth(month);
   const monthEnd = monthUtils.lastDayOfMonth(month);
 

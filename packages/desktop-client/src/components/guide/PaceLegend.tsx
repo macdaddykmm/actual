@@ -6,7 +6,7 @@ import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 
 import { PaceLegendItem } from './PaceLegendItem';
-import { getFundedColor, getSpentColor, unfundedPattern } from './PaceRail';
+import { getFundedColor, getSpentColor, unfundedColor } from './PaceRail';
 
 type PaceLegendProps = {
   isNarrow: boolean;
@@ -58,34 +58,10 @@ export function PaceLegend({ isNarrow, style }: PaceLegendProps) {
         <Trans>In the envelope</Trans>
       </PaceLegendItem>
       <PaceLegendItem
-        mark={
-          <View
-            style={{
-              ...swatch,
-              backgroundImage: unfundedPattern,
-              boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${theme.pageTextSubdued} 45%, transparent)`,
-            }}
-          />
-        }
+        mark={<View style={{ ...swatch, backgroundColor: unfundedColor }} />}
       >
         <Trans>Planned, not funded yet</Trans>
       </PaceLegendItem>
-      {/* On narrow screens the panel labels its own today line */}
-      {!isNarrow && (
-        <PaceLegendItem
-          mark={
-            <View
-              style={{
-                width: 0,
-                height: 12,
-                borderLeft: `1.5px solid ${theme.pageTextLight}`,
-              }}
-            />
-          }
-        >
-          <Trans>Today</Trans>
-        </PaceLegendItem>
-      )}
     </View>
   );
 }

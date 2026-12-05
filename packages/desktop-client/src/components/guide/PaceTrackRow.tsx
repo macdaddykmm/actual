@@ -4,17 +4,17 @@ import { Trans } from 'react-i18next';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
-import type { TransObjectLiteral } from '@actual-app/core/types/util';
 
 import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
-import { useFormat } from '#hooks/useFormat';
 
 import type { PaceRow } from './pace';
+import { PaceIndicator } from './PaceIndicator';
 import { PaceLines } from './PaceLines';
 import { PaceRail } from './PaceRail';
-import { PaceStatusLabel } from './PaceStatusLabel';
-import { trackGridColumns } from './trackLayout';
+import { PaceRowFigures } from './PaceRowFigures';
+import { narrowRailColumns, trackGridColumns } from './trackLayout';
+import { useGuideMoney } from './useGuideMoney';
 
 type PaceTrackRowProps = {
   row: PaceRow;
@@ -29,9 +29,7 @@ export function PaceTrackRow({
   todayFraction,
   isNarrow,
 }: PaceTrackRowProps) {
-  const format = useFormat();
-  const spent = format(row.spent, 'financial-no-decimals');
-  const plan = format(row.plan, 'financial-no-decimals');
+  const money = useGuideMoney();
 
   const name = (
     <Text
@@ -49,58 +47,83 @@ export function PaceTrackRow({
     </Text>
   );
 
+  const plan =
+    row.plan > 0 ? (
+      <Text
+        style={{
+          fontSize: 13,
+          fontWeight: 500,
+          color: theme.pageText,
+          textAlign: 'right',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        <PrivacyFilter>
+          <FinancialText>{money(row.plan)}</FinancialText>
+        </PrivacyFilter>
+      </Text>
+    ) : (
+      <Text
+        style={{
+          fontSize: 12,
+          color: theme.pageTextLight,
+          textAlign: 'right',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        <Trans>No plan</Trans>
+      </Text>
+    );
+
+  const rail = (
+    <View style={{ position: 'relative', justifyContent: 'center' }}>
+      <PaceRail row={row} scale={scale} />
+      <PaceLines todayFraction={todayFraction} scale={scale} />
+    </View>
+  );
+
   const figures = (
-    <Text
-      style={{
-        fontSize: 13,
-        color: theme.pageTextLight,
-        whiteSpace: 'nowrap',
-        textAlign: 'right',
-      }}
-    >
-      <PrivacyFilter>
-        {row.plan > 0 ? (
-          <Trans>
-            <FinancialText style={{ color: theme.pageText, fontWeight: 500 }}>
-              {{ spent } as TransObjectLiteral}
-            </FinancialText>{' '}
-            of <FinancialText>{{ plan } as TransObjectLiteral}</FinancialText>
-          </Trans>
-        ) : (
-          <FinancialText style={{ color: theme.pageText, fontWeight: 500 }}>
-            {spent}
-          </FinancialText>
-        )}
-      </PrivacyFilter>
-    </Text>
+    <PaceRowFigures
+      spent={row.spent}
+      funded={row.funded}
+      background={theme.tableBackground}
+    />
   );
 
   if (isNarrow) {
     return (
       <View
         style={{
-          padding: '12px 14px',
+          padding: '10px 14px 12px',
           flexShrink: 0,
-          gap: 7,
+          gap: 4,
           borderTop: `1px solid ${theme.tableBorder}`,
         }}
       >
         <View
           style={{
             flexDirection: 'row',
-            alignItems: 'baseline',
+            alignItems: 'center',
             justifyContent: 'space-between',
             gap: 10,
+            minHeight: 32,
           }}
         >
           <View style={{ flex: 1, minWidth: 0 }}>{name}</View>
-          {figures}
+          <PaceIndicator row={row} />
         </View>
-        <View style={{ position: 'relative', paddingBlock: 3 }}>
-          <PaceRail row={row} scale={scale} />
-          <PaceLines todayFraction={todayFraction} scale={scale} />
+        {figures}
+        <View
+          style={{
+            display: 'grid',
+            gridTemplateColumns: narrowRailColumns,
+            columnGap: 12,
+            alignItems: 'center',
+          }}
+        >
+          {rail}
+          {plan}
         </View>
-        <PaceStatusLabel row={row} />
       </View>
     );
   }
@@ -111,22 +134,33 @@ export function PaceTrackRow({
         display: 'grid',
         gridTemplateColumns: trackGridColumns,
         alignItems: 'stretch',
-        columnGap: 24,
-        minHeight: 52,
+        columnGap: 20,
+        minHeight: 48,
         flexShrink: 0,
         paddingInline: 20,
         borderTop: `1px solid ${theme.tableBorder}`,
       }}
     >
-      <View style={{ justifyContent: 'center', gap: 3, minWidth: 0 }}>
-        {name}
-        <PaceStatusLabel row={row} />
-      </View>
-      <View style={{ position: 'relative', justifyContent: 'center' }}>
-        <PaceRail row={row} scale={scale} />
+      <View style={{ justifyContent: 'center', minWidth: 0 }}>{name}</View>
+      <View
+        style={{
+          position: 'relative',
+          justifyContent: 'center',
+          gap: 4,
+          paddingBlock: 7,
+        }}
+      >
         <PaceLines todayFraction={todayFraction} scale={scale} />
+        {figures}
+        <View style={{ position: 'relative' }}>
+          <PaceRail row={row} scale={scale} />
+        </View>
       </View>
-      <View style={{ justifyContent: 'center' }}>{figures}</View>
+      {/* Offset by the figures line, so the plan sits level with the rail */}
+      <View style={{ justifyContent: 'center', paddingTop: 12 }}>{plan}</View>
+      <View style={{ justifyContent: 'center', alignItems: 'center' }}>
+        <PaceIndicator row={row} />
+      </View>
     </View>
   );
 }

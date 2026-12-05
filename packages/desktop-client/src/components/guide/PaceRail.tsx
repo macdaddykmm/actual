@@ -22,8 +22,8 @@ export function getSpentColor(status: PaceStatus) {
   }
 }
 
-/** Planned money that hasn't reached the envelope yet: drawn as hatching */
-export const unfundedPattern = `repeating-linear-gradient(135deg, color-mix(in srgb, ${theme.pageTextSubdued} 80%, transparent) 0 1.5px, transparent 1.5px 5px)`;
+/** Planned money that hasn't reached the envelope yet: a quiet gray */
+export const unfundedColor = `color-mix(in srgb, ${theme.pageTextSubdued} 28%, transparent)`;
 
 export function getFundedColor(status: PaceStatus) {
   // Opaque, so the plan's hatching doesn't show through money already in hand
@@ -42,7 +42,7 @@ function toPercent(value: number, plan: number, scale: number) {
 }
 
 /**
- * One category's month as a track scaled to its plan: hatched for the plan,
+ * One category's month as a track scaled to its plan: gray for the plan,
  * tinted for what has been funded, solid for what has been spent
  */
 export function PaceRail({ row, scale }: PaceRailProps) {
@@ -74,8 +74,7 @@ export function PaceRail({ row, scale }: PaceRailProps) {
             style={{
               ...segment,
               width: `${planWidth}%`,
-              backgroundImage: unfundedPattern,
-              boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${theme.pageTextSubdued} 45%, transparent)`,
+              backgroundColor: unfundedColor,
             }}
           />
           <View

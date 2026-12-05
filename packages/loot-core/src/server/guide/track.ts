@@ -1,7 +1,11 @@
+import { aqlQuery } from '#server/aql';
 import { getSheetValue, isTrackingBudget } from '#server/budget/actions';
 import { dryRunAllCategoryTemplates } from '#server/budget/goal-template';
+import { getExpectedIncome } from '#server/budget/month-plan';
+import type { MonthPlanIncome } from '#server/budget/month-plan';
 import * as db from '#server/db';
 import * as monthUtils from '#shared/months';
+import { q } from '#shared/query';
 import type { CategoryEntity, CategoryGroupEntity } from '#types/models';
 
 export type GuideTrackCategory = {
@@ -25,8 +29,25 @@ export type GuideTrackGroup = {
   categories: GuideTrackCategory[];
 };
 
+export type GuideIncome = {
+  /** Income that has arrived this month */
+  received: number;
+  /** Income scheduled for the rest of the month that hasn't arrived yet */
+  stillExpected: number;
+  /** Arrived, but not yet moved into envelopes */
+  toBudget: number;
+  /** Planned by templates (every category) but not in the envelopes yet */
+  stillToFund: number;
+  /** The next scheduled income, this month or the next */
+  next: MonthPlanIncome | null;
+  /** Spending this month that has no category yet */
+  uncategorized: number;
+  uncategorizedCount: number;
+};
+
 export type GuideTrack = {
   month: string;
+  income: GuideIncome;
   groups: GuideTrackGroup[];
   /** Why the templates couldn't be read; planned amounts are missing then */
   templateErrors: string[];
@@ -52,6 +73,13 @@ export async function getGuideTrack({
   const groups = (await db.getCategoriesGrouped()).filter(
     group => !group.is_income && !group.hidden,
   );
+
+  let stillToFund = 0;
+  for (const [id, amount] of Object.entries(planned)) {
+    const budgeted = await getSheetValue(sheetName, `budget-${id}`);
+    stillToFund += Math.max(0, amount - budgeted);
+  }
+  const income = await getIncome(month, sheetName, stillToFund);
 
   const result: GuideTrackGroup[] = [];
   for (const group of groups) {
@@ -80,5 +108,48 @@ export async function getGuideTrack({
     }
   }
 
-  return { month, groups: result, templateErrors: errors };
+  return { month, income, groups: result, templateErrors: errors };
+}
+
+async function getIncome(
+  month: string,
+  sheetName: string,
+  stillToFund: number,
+): Promise<GuideIncome> {
+  const received = await getSheetValue(sheetName, 'total-income');
+  const toBudget = await getSheetValue(sheetName, 'to-budget');
+
+  const expected = await getExpectedIncome(month);
+  const today = monthUtils.currentDay();
+  let next = expected.find(income => income.date >= today) ?? expected[0];
+  if (!next) {
+    [next] = await getExpectedIncome(monthUtils.nextMonth(month));
+  }
+
+  const { data: uncategorized }: { data: { amount: number }[] } =
+    await aqlQuery(
+      q('transactions')
+        .filter({
+          date: {
+            $gte: monthUtils.firstDayOfMonth(month),
+            $lte: monthUtils.lastDayOfMonth(month),
+          },
+          category: null,
+          amount: { $lt: 0 },
+          'account.offbudget': false,
+          'payee.transfer_acct': null,
+        })
+        .options({ splits: 'inline' })
+        .select(['amount']),
+    );
+
+  return {
+    received,
+    stillExpected: expected.reduce((sum, income) => sum + income.amount, 0),
+    toBudget,
+    stillToFund,
+    next: next ?? null,
+    uncategorized: -uncategorized.reduce((sum, t) => sum + t.amount, 0),
+    uncategorizedCount: uncategorized.length,
+  };
 }

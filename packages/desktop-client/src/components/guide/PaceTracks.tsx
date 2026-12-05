@@ -4,17 +4,17 @@ import { Trans } from 'react-i18next';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
-import type { TransObjectLiteral } from '@actual-app/core/types/util';
 
 import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
-import { useFormat } from '#hooks/useFormat';
 
 import type { PaceRow } from './pace';
 import { PaceAxisLabels } from './PaceAxisLabels';
 import { PaceLines } from './PaceLines';
+import { PaceRowFigures } from './PaceRowFigures';
 import { PaceTrackRow } from './PaceTrackRow';
-import { trackGridColumns } from './trackLayout';
+import { narrowRailColumns, trackGridColumns } from './trackLayout';
+import { useGuideMoney } from './useGuideMoney';
 
 export type PaceGroup = {
   id: string;
@@ -35,6 +35,10 @@ const headerText = {
   color: theme.pageTextLight,
 };
 
+function sum(rows: PaceRow[], field: 'spent' | 'funded' | 'plan') {
+  return rows.reduce((total, row) => total + row[field], 0);
+}
+
 /** Every tracked category's month on one shared scale, crossed by "today" */
 export function PaceTracks({
   groups,
@@ -42,8 +46,14 @@ export function PaceTracks({
   todayFraction,
   isNarrow,
 }: PaceTracksProps) {
-  const format = useFormat();
+  const money = useGuideMoney();
   const showToday = todayFraction > 0 && todayFraction < 1;
+
+  const planLabel = (
+    <Text style={{ ...headerText, alignSelf: 'center', textAlign: 'right' }}>
+      <Trans>🎯 Month</Trans>
+    </Text>
+  );
 
   return (
     <View
@@ -55,35 +65,18 @@ export function PaceTracks({
         flexShrink: 0,
       }}
     >
-      {!isNarrow && (
+      {isNarrow ? (
         <View
           style={{
             display: 'grid',
-            gridTemplateColumns: trackGridColumns,
-            columnGap: 24,
-            paddingInline: 20,
-            height: 36,
+            gridTemplateColumns: narrowRailColumns,
+            columnGap: 12,
+            height: 30,
+            paddingInline: 14,
             flexShrink: 0,
-            alignItems: 'stretch',
           }}
         >
-          <Text style={{ ...headerText, alignSelf: 'center' }}>
-            <Trans>Category</Trans>
-          </Text>
           <View style={{ position: 'relative' }}>
-            <PaceAxisLabels todayFraction={todayFraction} scale={scale} />
-          </View>
-          <Text
-            style={{ ...headerText, alignSelf: 'center', textAlign: 'right' }}
-          >
-            <Trans>Spent of plan</Trans>
-          </Text>
-        </View>
-      )}
-
-      {isNarrow && (showToday || scale > 1) && (
-        <View style={{ height: 30, paddingInline: 14, flexShrink: 0 }}>
-          <View style={{ position: 'relative', flex: 1 }}>
             <PaceAxisLabels todayFraction={todayFraction} scale={scale} />
             {showToday && (
               <View
@@ -98,71 +91,100 @@ export function PaceTracks({
               />
             )}
           </View>
+          {planLabel}
+        </View>
+      ) : (
+        <View
+          style={{
+            display: 'grid',
+            gridTemplateColumns: trackGridColumns,
+            columnGap: 20,
+            paddingInline: 20,
+            height: 36,
+            flexShrink: 0,
+            alignItems: 'stretch',
+          }}
+        >
+          <Text style={{ ...headerText, alignSelf: 'center' }}>
+            <Trans>Category</Trans>
+          </Text>
+          <View style={{ position: 'relative' }}>
+            <PaceAxisLabels todayFraction={todayFraction} scale={scale} />
+          </View>
+          {planLabel}
+          <View />
         </View>
       )}
 
       {groups.map(group => {
-        const spent = format(
-          group.rows.reduce((sum, row) => sum + row.spent, 0),
-          'financial-no-decimals',
-        );
-        const plan = format(
-          group.rows.reduce((sum, row) => sum + row.plan, 0),
-          'financial-no-decimals',
-        );
-        const total = (
+        const planTotal = (
           <Text
             style={{
-              fontSize: 12,
-              color: theme.pageTextLight,
-              whiteSpace: 'nowrap',
+              ...headerText,
+              alignSelf: 'center',
               textAlign: 'right',
+              whiteSpace: 'nowrap',
             }}
           >
             <PrivacyFilter>
-              <Trans>
-                <FinancialText>{{ spent } as TransObjectLiteral}</FinancialText>{' '}
-                of{' '}
-                <FinancialText>{{ plan } as TransObjectLiteral}</FinancialText>
-              </Trans>
+              <FinancialText>{money(sum(group.rows, 'plan'))}</FinancialText>
             </PrivacyFilter>
           </Text>
+        );
+        const figures = (
+          <PaceRowFigures
+            spent={sum(group.rows, 'spent')}
+            funded={sum(group.rows, 'funded')}
+            background={theme.tableRowHeaderBackground}
+          />
         );
 
         return (
           <View key={group.id}>
-            <View
-              style={{
-                ...(isNarrow
-                  ? {
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '0 14px',
-                    }
-                  : {
-                      display: 'grid',
-                      gridTemplateColumns: trackGridColumns,
-                      columnGap: 24,
-                      paddingInline: 20,
-                      alignItems: 'stretch',
-                    }),
-                height: 32,
-                flexShrink: 0,
-                borderTop: `1px solid ${theme.tableBorder}`,
-                backgroundColor: theme.tableRowHeaderBackground,
-              }}
-            >
-              <Text style={{ ...headerText, alignSelf: 'center' }}>
-                {group.name}
-              </Text>
-              {!isNarrow && (
-                <View style={{ position: 'relative' }}>
+            {isNarrow ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 12,
+                  padding: '6px 14px',
+                  minHeight: 32,
+                  flexShrink: 0,
+                  borderTop: `1px solid ${theme.tableBorder}`,
+                  backgroundColor: theme.tableRowHeaderBackground,
+                }}
+              >
+                <Text style={headerText}>{group.name}</Text>
+                {planTotal}
+              </View>
+            ) : (
+              <View
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: trackGridColumns,
+                  columnGap: 20,
+                  paddingInline: 20,
+                  alignItems: 'stretch',
+                  height: 32,
+                  flexShrink: 0,
+                  borderTop: `1px solid ${theme.tableBorder}`,
+                  backgroundColor: theme.tableRowHeaderBackground,
+                }}
+              >
+                <Text style={{ ...headerText, alignSelf: 'center' }}>
+                  {group.name}
+                </Text>
+                <View
+                  style={{ position: 'relative', justifyContent: 'center' }}
+                >
                   <PaceLines todayFraction={todayFraction} scale={scale} />
+                  {figures}
                 </View>
-              )}
-              <View style={{ justifyContent: 'center' }}>{total}</View>
-            </View>
+                {planTotal}
+                <View />
+              </View>
+            )}
             {group.rows.map(row => (
               <PaceTrackRow
                 key={row.id}

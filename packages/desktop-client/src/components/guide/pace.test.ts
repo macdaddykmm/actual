@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   getMonthProgress,
+  getPaceLevel,
   getPaceRow,
   getPaceScale,
   summarizePace,
@@ -137,5 +138,26 @@ describe('summarizePace', () => {
     expect(summary.ahead.map(row => row.id)).toEqual(['groceries']);
     expect(summary.overspent).toEqual([]);
     expect(summary.beforeFunding.map(row => row.id)).toEqual(['gas']);
+  });
+});
+
+describe('getPaceLevel', () => {
+  it('runs from great to off track', () => {
+    const level = (values: Partial<GuideTrackCategory>, fraction = 0.5) =>
+      getPaceLevel(getPaceRow(category(values), fraction));
+    expect(level({ spent: 20000, balance: 30000 })).toBe('great');
+    expect(level({ spent: 43000, balance: 7000 })).toBe('fine');
+    expect(level({ spent: 35000, balance: 15000 }, 0.25)).toBe('drifting');
+    expect(level({ funded: 80000, spent: 70000, balance: 10000 }, 0.25)).toBe(
+      'off-track',
+    );
+    expect(level({ funded: 80000, spent: 90000, balance: -10000 })).toBe(
+      'off-track',
+    );
+  });
+
+  it('has nothing to say about a category with no plan or spending', () => {
+    const none = { planned: null, budgeted: 0, funded: 0, balance: 0 };
+    expect(getPaceLevel(getPaceRow(category(none), 0.5))).toBeNull();
   });
 });

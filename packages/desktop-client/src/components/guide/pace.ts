@@ -164,3 +164,30 @@ export function summarizePace(rows: PaceRow[]): PaceSummary {
   }
   return summary;
 }
+
+/** How a category is doing, from best to worst, for its at-a-glance face */
+export type PaceLevel = 'great' | 'fine' | 'drifting' | 'off-track';
+
+// Running ahead by more than this share of the plan is well off track
+const FAR_OFF_SHARE = 0.25;
+
+export function getPaceLevel(row: PaceRow): PaceLevel | null {
+  switch (row.status) {
+    case 'idle':
+      return null;
+    case 'overspent':
+      return 'off-track';
+    case 'over-plan':
+      return row.spent - row.plan > row.plan * 0.1 ? 'off-track' : 'drifting';
+    case 'ahead':
+      return row.aheadBy > row.plan * FAR_OFF_SHARE ? 'off-track' : 'drifting';
+    case 'unplanned':
+      return 'drifting';
+    case 'before-funding':
+      return 'fine';
+    case 'done':
+      return 'great';
+    default:
+      return row.aheadBy <= 0 ? 'great' : 'fine';
+  }
+}

@@ -14,9 +14,9 @@ import type { TransObjectLiteral } from '@actual-app/core/types/util';
 
 import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
-import { useFormat } from '#hooks/useFormat';
 
 import type { PaceRow } from './pace';
+import { useGuideMoney } from './useGuideMoney';
 
 type PaceStatusLabelProps = {
   row: PaceRow;
@@ -25,8 +25,7 @@ type PaceStatusLabelProps = {
 
 /** In words, how a category is doing against its plan for the month */
 export function PaceStatusLabel({ row, style }: PaceStatusLabelProps) {
-  const format = useFormat();
-  const money = (value: number) => format(value, 'financial-no-decimals');
+  const money = useGuideMoney();
 
   let color = theme.pageTextLight;
   let Icon: typeof SvgCheckmark | null = null;
@@ -93,8 +92,6 @@ export function PaceStatusLabel({ row, style }: PaceStatusLabelProps) {
       label = <Trans>On pace</Trans>;
   }
 
-  const toFund = money(row.stillToFund);
-
   return (
     <View
       style={{
@@ -114,27 +111,9 @@ export function PaceStatusLabel({ row, style }: PaceStatusLabelProps) {
           style={{ color, flexShrink: 0 }}
         />
       )}
-      <Text style={{ color, whiteSpace: 'nowrap' }}>
+      <Text style={{ color }}>
         <PrivacyFilter>{label}</PrivacyFilter>
       </Text>
-      {row.stillToFund > 0 && (
-        <Text
-          style={{
-            color: theme.pageTextLight,
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-          }}
-        >
-          <PrivacyFilter>
-            <Trans>
-              ·{' '}
-              <FinancialText>{{ toFund } as TransObjectLiteral}</FinancialText>{' '}
-              to fund
-            </Trans>
-          </PrivacyFilter>
-        </Text>
-      )}
     </View>
   );
 }
