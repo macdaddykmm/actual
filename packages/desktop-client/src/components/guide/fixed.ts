@@ -4,7 +4,13 @@ import * as monthUtils from '@actual-app/core/shared/months';
 
 import type { PaceLevel } from './pace';
 
-export type PaymentStatus = 'paid' | 'covered' | 'short' | 'overdue';
+export type PaymentStatus =
+  | 'paid'
+  | 'covered'
+  /** Short for now, but the next paycheck's share arrives before it's due */
+  | 'incoming'
+  | 'short'
+  | 'overdue';
 
 export type FixedPayment = GuidePayment & {
   status: PaymentStatus;
@@ -26,7 +32,11 @@ export type FixedRow = {
   stillToPay: number;
   /** How much more the envelope needs before its payments come due */
   needsFunding: number;
-  /** The first payment the envelope can't cover yet */
+  /** The share of the next paycheck the plan would move in */
+  comingSoon: number;
+  /** Of what the envelope needs, what the next paycheck covers in time */
+  coveredByPaycheck: number;
+  /** The first payment neither the envelope nor the next paycheck covers */
   nextShort: FixedPayment | null;
   level: PaceLevel | null;
 };
@@ -44,13 +54,21 @@ export function getFixedRow(
   category: Pick<
     GuideTrackCategory,
     'id' | 'name' | 'planned' | 'budgeted' | 'funded' | 'spent' | 'balance'
-  > & { payments: GuidePayment[] },
+  > & { payments: GuidePayment[]; comingSoon?: number },
   today: string,
+  /** When the next paycheck lands, if it's this month */
+  nextPayday: string | null = null,
 ): FixedRow {
   const plan = Math.max(0, category.planned ?? category.budgeted);
   let available = Math.max(0, category.balance);
   let stillToPay = 0;
   let needsFunding = 0;
+  const comingSoon = Math.max(
+    0,
+    Math.min(category.comingSoon ?? 0, plan - category.funded),
+  );
+  let incoming = comingSoon;
+  let coveredByPaycheck = 0;
 
   const payments = category.payments.map(payment => {
     const daysAway = monthUtils.differenceInCalendarDays(payment.date, today);
@@ -67,7 +85,21 @@ export function getFixedRow(
         shortBy = payment.amount - available;
         needsFunding += shortBy;
         available = 0;
-        status = daysAway < -GRACE_DAYS ? 'overdue' : 'short';
+        if (daysAway < -GRACE_DAYS) {
+          status = 'overdue';
+        } else if (
+          nextPayday &&
+          payment.date >= nextPayday &&
+          incoming >= shortBy
+        ) {
+          incoming -= shortBy;
+          coveredByPaycheck += shortBy;
+          status = 'incoming';
+        } else {
+          // Once one payment misses out, later ones can't jump the queue
+          incoming = 0;
+          status = 'short';
+        }
       }
     }
     return { ...payment, status, shortBy, daysAway };
@@ -102,6 +134,8 @@ export function getFixedRow(
     payments,
     stillToPay,
     needsFunding,
+    comingSoon,
+    coveredByPaycheck,
     nextShort,
     level,
   };

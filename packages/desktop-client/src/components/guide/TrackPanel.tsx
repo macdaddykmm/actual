@@ -8,7 +8,8 @@ import { View } from '@actual-app/components/view';
 
 import { PaceAxisLabels } from './PaceAxisLabels';
 import { PaceLines } from './PaceLines';
-import { trackGridColumns } from './trackLayout';
+import type { DayScrub, IncomeMark } from './timeline';
+import { HEADINGS_HEIGHT, trackGridColumns } from './trackLayout';
 
 export type TrackPanelGroup = {
   id: string;
@@ -27,6 +28,10 @@ type TrackPanelProps = {
   todayFraction: number;
   /** How far past the plan the shared scale reaches (1 = the plan) */
   scale: number;
+  /** Lets the "today" tag be dragged back to an earlier day */
+  scrub?: DayScrub;
+  /** Income arrived and expected, marked in the header */
+  incomeMarks?: IncomeMark[];
   isNarrow: boolean;
 };
 
@@ -42,10 +47,10 @@ export function TrackPanel({
   groups,
   todayFraction,
   scale,
+  scrub,
+  incomeMarks,
   isNarrow,
 }: TrackPanelProps) {
-  const showToday = todayFraction > 0 && todayFraction < 1;
-
   return (
     <View
       style={{
@@ -57,26 +62,14 @@ export function TrackPanel({
       }}
     >
       {isNarrow ? (
-        <View style={{ height: 30, paddingInline: 14, flexShrink: 0 }}>
-          <View style={{ position: 'relative', flex: 1 }}>
-            <PaceAxisLabels
-              headings={headings}
-              todayFraction={todayFraction}
-              scale={scale}
-            />
-            {showToday && (
-              <View
-                aria-hidden
-                style={{
-                  position: 'absolute',
-                  left: `${(todayFraction / scale) * 100}%`,
-                  top: 'calc(50% + 8px)',
-                  bottom: 0,
-                  borderLeft: `1.5px solid ${theme.pageTextLight}`,
-                }}
-              />
-            )}
-          </View>
+        <View style={{ paddingTop: 8, paddingInline: 14, flexShrink: 0 }}>
+          <PaceAxisLabels
+            headings={headings}
+            todayFraction={todayFraction}
+            scale={scale}
+            scrub={scrub}
+            incomeMarks={incomeMarks}
+          />
         </View>
       ) : (
         <View
@@ -85,12 +78,18 @@ export function TrackPanel({
             gridTemplateColumns: trackGridColumns,
             columnGap: 20,
             paddingInline: 20,
-            height: 36,
+            paddingTop: 8,
             flexShrink: 0,
             alignItems: 'stretch',
           }}
         >
-          <Text style={{ ...headerText, alignSelf: 'center' }}>
+          <Text
+            style={{
+              ...headerText,
+              alignSelf: 'start',
+              lineHeight: `${HEADINGS_HEIGHT}px`,
+            }}
+          >
             <Trans>Category</Trans>
           </Text>
           <View style={{ position: 'relative' }}>
@@ -98,6 +97,8 @@ export function TrackPanel({
               headings={headings}
               todayFraction={todayFraction}
               scale={scale}
+              scrub={scrub}
+              incomeMarks={incomeMarks}
             />
           </View>
           <View />

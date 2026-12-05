@@ -11,13 +11,21 @@ import { getPaceRow, getPaceScale } from './pace';
 import type { MonthProgress } from './pace';
 import { PaceLegend } from './PaceLegend';
 import { PaceTracks } from './PaceTracks';
+import { PastDayNote } from './PastDayNote';
+import { getCategoryOnDay } from './snapshot';
+import type { DayScrub } from './timeline';
 import { TrackedGroupsButton } from './TrackedGroupsButton';
 import { TrackMessage } from './TrackMessage';
+import { useIncomeMarks } from './useIncomeMarks';
 import { useSectionGroups } from './useSectionGroups';
 
 type FlexibleGlanceProps = {
   track: GuideTrack;
+  /** How far through the month the shown day is */
   progress: MonthProgress;
+  scrub: DayScrub;
+  /** The day shown, as a date */
+  date: string;
   isNarrow: boolean;
 };
 
@@ -28,8 +36,12 @@ type FlexibleGlanceProps = {
 export function FlexibleGlance({
   track,
   progress,
+  scrub,
+  date,
   isNarrow,
 }: FlexibleGlanceProps) {
+  const incomeMarks = useIncomeMarks(track, progress.daysInMonth);
+  const isToday = scrub.day === scrub.today;
   const allGroups = track.groups.map(group => ({
     id: group.id,
     name: group.name,
@@ -42,7 +54,10 @@ export function FlexibleGlance({
       id: group.id,
       name: group.name,
       rows: group.categories.map(category =>
-        getPaceRow(category, progress.fraction),
+        getPaceRow(
+          getCategoryOnDay(category, date, isToday),
+          progress.fraction,
+        ),
       ),
     }));
   const rows = groups.flatMap(group => group.rows);
@@ -82,12 +97,19 @@ export function FlexibleGlance({
               </Trans>
             </Text>
           )}
+          <PastDayNote track={track} scrub={scrub} />
           <View style={{ gap: 10, flexShrink: 0 }}>
-            <PaceLegend isNarrow={isNarrow} />
+            <PaceLegend
+              isNarrow={isNarrow}
+              hasComingSoon={rows.some(row => row.comingSoon > 0)}
+              incomeMarks={incomeMarks}
+            />
             <PaceTracks
               groups={groups}
               scale={getPaceScale(rows)}
-              todayFraction={progress.fraction}
+              todayFraction={progress.position}
+              scrub={scrub}
+              incomeMarks={incomeMarks}
               isNarrow={isNarrow}
             />
           </View>

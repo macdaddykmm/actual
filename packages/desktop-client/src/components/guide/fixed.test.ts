@@ -10,6 +10,7 @@ function payment(values: Partial<GuidePayment>): GuidePayment {
     date: '2026-12-15',
     amount: 10000,
     isPaid: false,
+    paidOn: null,
     isAutopay: false,
     ...values,
   };
@@ -83,5 +84,50 @@ describe('getFixedRow', () => {
     );
     expect(row.stillToPay).toBe(10000);
     expect(row.level).toBe('great');
+  });
+
+  it('counts on the next paycheck for bills due after it lands', () => {
+    const row = getFixedRow(
+      {
+        ...category,
+        funded: 10000,
+        balance: 10000,
+        comingSoon: 20000,
+        payments: [
+          payment({ date: '2026-12-10' }),
+          payment({ date: '2026-12-20' }),
+          payment({ date: '2026-12-28' }),
+        ],
+      },
+      '2026-12-05',
+      '2026-12-18',
+    );
+    expect(row.payments.map(p => p.status)).toEqual([
+      'covered',
+      'incoming',
+      'incoming',
+    ]);
+    expect(row.coveredByPaycheck).toBe(20000);
+    expect(row.nextShort).toBeNull();
+    expect(row.level).toBe('fine');
+  });
+
+  it('still needs funding for bills due before the paycheck lands', () => {
+    const row = getFixedRow(
+      {
+        ...category,
+        funded: 0,
+        balance: 0,
+        comingSoon: 30000,
+        payments: [
+          payment({ date: '2026-12-10' }),
+          payment({ date: '2026-12-20' }),
+        ],
+      },
+      '2026-12-05',
+      '2026-12-18',
+    );
+    expect(row.payments.map(p => p.status)).toEqual(['short', 'short']);
+    expect(row.nextShort?.date).toBe('2026-12-10');
   });
 });

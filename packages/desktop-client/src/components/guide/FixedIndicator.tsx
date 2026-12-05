@@ -81,6 +81,13 @@ export function FixedIndicator({ row }: FixedIndicatorProps) {
           what's coming.
         </Trans>
       );
+  } else if (row.coveredByPaycheck > 0) {
+    summary = (
+      <Trans>
+        The envelope covers what's due before the next paycheck, and the
+        paycheck's planned share covers the rest.
+      </Trans>
+    );
   } else if (row.payments.length === 0) {
     summary = <Trans>No scheduled payments this month.</Trans>;
   } else if (row.payments.every(p => p.isPaid)) {
@@ -151,6 +158,15 @@ export function FixedIndicator({ row }: FixedIndicatorProps) {
             label: t('Planned for the month'),
             value: amount(row.plan),
           },
+          ...(row.comingSoon > 0
+            ? [
+                {
+                  key: 'coming-soon',
+                  label: t('Coming with the next paycheck'),
+                  value: amount(row.comingSoon),
+                },
+              ]
+            : []),
           ...(row.stillToPay > 0
             ? [
                 {

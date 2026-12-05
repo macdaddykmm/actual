@@ -21,6 +21,8 @@ export function usePaymentText() {
         return t('Paid');
       case 'overdue':
         return t('Overdue');
+      case 'incoming':
+        return t('Covered by the next paycheck');
       case 'short':
         return t('Needs {{amount}} more', { amount: money(payment.shortBy) });
       default:

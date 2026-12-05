@@ -5,11 +5,22 @@ import { Trans } from 'react-i18next';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 
+import { IncomeGlyph } from './IncomeGlyph';
 import { PaceLegendItem } from './PaceLegendItem';
-import { getFundedColor, getSpentColor, unfundedColor } from './PaceRail';
+import {
+  comingSoonSwatch,
+  getFundedColor,
+  getSpentColor,
+  unfundedBackground,
+} from './PaceRail';
+import type { IncomeMark } from './timeline';
 
 type PaceLegendProps = {
   isNarrow: boolean;
+  /** Some track shows money the next paycheck brings */
+  hasComingSoon?: boolean;
+  /** Income marked in the header, to explain the kinds that appear */
+  incomeMarks?: IncomeMark[];
   style?: CSSProperties;
 };
 
@@ -21,7 +32,12 @@ const swatch: CSSProperties = {
 };
 
 /** What the parts of a track mean */
-export function PaceLegend({ isNarrow, style }: PaceLegendProps) {
+export function PaceLegend({
+  isNarrow,
+  hasComingSoon = false,
+  incomeMarks = [],
+  style,
+}: PaceLegendProps) {
   return (
     <View
       style={{
@@ -57,8 +73,22 @@ export function PaceLegend({ isNarrow, style }: PaceLegendProps) {
       >
         <Trans>In the envelope</Trans>
       </PaceLegendItem>
+      {hasComingSoon && (
+        <PaceLegendItem
+          mark={
+            <View
+              style={{
+                ...swatch,
+                backgroundColor: comingSoonSwatch,
+              }}
+            />
+          }
+        >
+          <Trans>Coming next paycheck</Trans>
+        </PaceLegendItem>
+      )}
       <PaceLegendItem
-        mark={<View style={{ ...swatch, backgroundColor: unfundedColor }} />}
+        mark={<View style={{ ...swatch, background: unfundedBackground }} />}
       >
         <Trans>Planned, not funded yet</Trans>
       </PaceLegendItem>
@@ -75,6 +105,16 @@ export function PaceLegend({ isNarrow, style }: PaceLegendProps) {
       >
         <Trans>End of plan</Trans>
       </PaceLegendItem>
+      {incomeMarks.some(mark => mark.isReceived) && (
+        <PaceLegendItem mark={<IncomeGlyph isReceived />}>
+          <Trans>Income received</Trans>
+        </PaceLegendItem>
+      )}
+      {incomeMarks.some(mark => !mark.isReceived) && (
+        <PaceLegendItem mark={<IncomeGlyph isReceived={false} />}>
+          <Trans>Income expected</Trans>
+        </PaceLegendItem>
+      )}
     </View>
   );
 }

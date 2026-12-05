@@ -22,13 +22,25 @@ export function getSpentColor(status: PaceStatus) {
   }
 }
 
-/** Planned money that hasn't reached the envelope yet: a quiet gray */
-export const unfundedColor = `color-mix(in srgb, ${theme.pageTextSubdued} 28%, transparent)`;
+/**
+ * Planned money with no paycheck lined up to fund it yet: faint diagonal
+ * lines, so it reads as a gap rather than money on its way
+ */
+export const unfundedBackground = `repeating-linear-gradient(-45deg, color-mix(in srgb, ${theme.pageTextSubdued} 34%, transparent) 0 1.5px, color-mix(in srgb, ${theme.pageTextSubdued} 10%, transparent) 1.5px 5px)`;
 
 export function getFundedColor(status: PaceStatus) {
   // Opaque, so the plan's hatching doesn't show through money already in hand
   return `color-mix(in srgb, ${getSpentColor(status)} 40%, ${theme.tableBackground})`;
 }
+
+/**
+ * The same gray for legends, which sit on the page rather than the panel;
+ * see-through so it shows against either
+ */
+export const comingSoonSwatch = `color-mix(in srgb, ${theme.pageTextSubdued} 32%, transparent)`;
+
+/** Money the next paycheck will bring to the envelope: a quiet, solid gray */
+export const comingSoonColor = `color-mix(in srgb, ${theme.pageTextSubdued} 28%, ${theme.tableBackground})`;
 
 type PaceRailProps = {
   row: PaceRow;
@@ -43,12 +55,18 @@ function toPercent(value: number, plan: number, scale: number) {
 
 /**
  * One category's month as a track scaled to its plan: gray for the plan,
- * tinted for what has been funded, solid for what has been spent
+ * faint for what the next paycheck brings, tinted for what has been funded,
+ * solid for what has been spent
  */
 export function PaceRail({ row, scale }: PaceRailProps) {
   const spentColor = getSpentColor(row.status);
   const planWidth = toPercent(row.plan, row.plan, scale);
   const fundedWidth = toPercent(row.funded, row.plan, scale);
+  const comingSoonWidth = toPercent(
+    Math.max(row.funded, 0) + row.comingSoon,
+    row.plan,
+    scale,
+  );
   const spentWidth = toPercent(row.spent, row.plan, scale);
 
   const segment = {
@@ -74,9 +92,18 @@ export function PaceRail({ row, scale }: PaceRailProps) {
             style={{
               ...segment,
               width: `${planWidth}%`,
-              backgroundColor: unfundedColor,
+              background: unfundedBackground,
             }}
           />
+          {row.comingSoon > 0 && (
+            <View
+              style={{
+                ...segment,
+                width: `${comingSoonWidth}%`,
+                backgroundColor: comingSoonColor,
+              }}
+            />
+          )}
           <View
             style={{
               ...segment,

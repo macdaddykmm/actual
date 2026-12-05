@@ -26,6 +26,8 @@ export type PaceRow = {
   aheadBy: number;
   /** Planned but not yet put in the envelope */
   stillToFund: number;
+  /** The share of the next paycheck the plan would move in (within the plan) */
+  comingSoon: number;
   /**
    * How far spending has gone past what the envelope will hold once the plan
    * is funded (0 unless overspent)
@@ -39,6 +41,11 @@ export type MonthProgress = {
   daysInMonth: number;
   /** How far through the month today is, from 0 to 1 */
   fraction: number;
+  /**
+   * Where today sits on a month's rail: the middle of its day, the same place
+   * a payment or paycheck due that day is drawn (0 before the month starts)
+   */
+  position: number;
 };
 
 export type PaceSummary = {
@@ -69,7 +76,12 @@ export function getMonthProgress(
   } else if (todayMonth < month) {
     day = 0;
   }
-  return { day, daysInMonth, fraction: day / daysInMonth };
+  return {
+    day,
+    daysInMonth,
+    fraction: day / daysInMonth,
+    position: day > 0 ? (day - 0.5) / daysInMonth : 0,
+  };
 }
 
 export function getPaceRow(
@@ -83,6 +95,7 @@ export function getPaceRow(
   // Small differences are noise, not drift
   const tolerance = Math.max(Math.round(plan * 0.05), 100);
 
+  const stillToFund = Math.max(0, plan - category.funded);
   const isFundedToPlan = category.funded >= plan;
   let status: PaceStatus;
   let overspentBy = 0;
@@ -118,7 +131,8 @@ export function getPaceRow(
     balance: category.balance,
     expected,
     aheadBy,
-    stillToFund: Math.max(0, plan - category.funded),
+    stillToFund,
+    comingSoon: Math.min(category.comingSoon ?? 0, stillToFund),
     overspentBy,
     status,
   };

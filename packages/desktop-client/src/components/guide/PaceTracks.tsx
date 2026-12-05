@@ -9,6 +9,7 @@ import { PrivacyFilter } from '#components/PrivacyFilter';
 import type { PaceRow } from './pace';
 import { PaceRowFigures } from './PaceRowFigures';
 import { PaceTrackRow } from './PaceTrackRow';
+import type { DayScrub, IncomeMark } from './timeline';
 import { TrackPanel } from './TrackPanel';
 import { useGuideMoney } from './useGuideMoney';
 
@@ -22,6 +23,8 @@ type PaceTracksProps = {
   groups: PaceGroup[];
   scale: number;
   todayFraction: number;
+  scrub?: DayScrub;
+  incomeMarks?: IncomeMark[];
   isNarrow: boolean;
 };
 
@@ -34,6 +37,8 @@ export function PaceTracks({
   groups,
   scale,
   todayFraction,
+  scrub,
+  incomeMarks,
   isNarrow,
 }: PaceTracksProps) {
   const money = useGuideMoney();
@@ -43,6 +48,8 @@ export function PaceTracks({
       isNarrow={isNarrow}
       todayFraction={todayFraction}
       scale={scale}
+      scrub={scrub}
+      incomeMarks={incomeMarks}
       headings={[
         <Trans key="spent">Spent</Trans>,
         <Trans key="envelope">Envelope</Trans>,

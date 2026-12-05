@@ -39,6 +39,15 @@ export function PaceIndicator({ row }: PaceIndicatorProps) {
       label: t('Planned for the month'),
       value: amount(row.plan),
     },
+    ...(row.comingSoon > 0
+      ? [
+          {
+            key: 'coming-soon',
+            label: t('Coming with the next paycheck'),
+            value: amount(row.comingSoon),
+          },
+        ]
+      : []),
     ...(row.stillToFund > 0
       ? [
           {

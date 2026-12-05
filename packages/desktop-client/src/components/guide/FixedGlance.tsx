@@ -17,20 +17,29 @@ import { FixedTrackRow } from './FixedTrackRow';
 import { GlanceFigureRow } from './GlanceFigureRow';
 import { GlanceLegend } from './GlanceLegend';
 import { GuideSection } from './GuideSection';
+import { IncomeGlyph } from './IncomeGlyph';
 import type { MonthProgress } from './pace';
-import { getFundedColor } from './PaceRail';
+import { comingSoonSwatch, getFundedColor } from './PaceRail';
 import { PaceRowFigures } from './PaceRowFigures';
+import { PastDayNote } from './PastDayNote';
 import { getMarkerStyle } from './PaymentTimeline';
+import { getCategoryOnDay } from './snapshot';
+import type { DayScrub } from './timeline';
 import { TrackedGroupsButton } from './TrackedGroupsButton';
 import { TrackMessage } from './TrackMessage';
 import { TrackPanel } from './TrackPanel';
 import { useGuideMoney } from './useGuideMoney';
+import { useIncomeMarks } from './useIncomeMarks';
 import { usePaymentText } from './usePaymentText';
 import { useSectionGroups } from './useSectionGroups';
 
 type FixedGlanceProps = {
   track: GuideTrack;
+  /** How far through the month the shown day is */
   progress: MonthProgress;
+  scrub: DayScrub;
+  /** The day shown, as a date */
+  date: string;
   isNarrow: boolean;
 };
 
@@ -55,7 +64,13 @@ const marker = (status: Parameters<typeof getMarkerStyle>[0]) => (
  * Bills and payments on a known schedule: when each comes due this month, and
  * whether its envelope is funded in time
  */
-export function FixedGlance({ track, progress, isNarrow }: FixedGlanceProps) {
+export function FixedGlance({
+  track,
+  progress,
+  scrub,
+  date,
+  isNarrow,
+}: FixedGlanceProps) {
   const money = useGuideMoney();
   const { day } = usePaymentText();
   const allGroups = track.groups.map(group => ({
@@ -63,14 +78,27 @@ export function FixedGlance({ track, progress, isNarrow }: FixedGlanceProps) {
     name: group.name,
   }));
   const [groupIds, setGroupIds] = useSectionGroups('fixed', allGroups);
-  const today = monthUtils.currentDay();
+  const incomeMarks = useIncomeMarks(track, progress.daysInMonth);
+  const isToday = scrub.day === scrub.today;
+  // The next paycheck only covers bills when looking at today, not back
+  const next = track.income.next;
+  const nextPayday =
+    isToday && next && monthUtils.monthFromDate(next.date) === track.month
+      ? next.date
+      : null;
 
   const groups = track.groups
     .filter(group => groupIds.includes(group.id))
     .map(group => ({
       id: group.id,
       name: group.name,
-      rows: group.categories.map(category => getFixedRow(category, today)),
+      rows: group.categories.map(category =>
+        getFixedRow(
+          getCategoryOnDay(category, date, isToday),
+          date,
+          nextPayday,
+        ),
+      ),
     }));
   const rows = groups.flatMap(group => group.rows);
   const payments = rows.flatMap(row => row.payments);
@@ -79,6 +107,10 @@ export function FixedGlance({ track, progress, isNarrow }: FixedGlanceProps) {
     .filter(payment => payment !== null)
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   const needsFunding = rows.reduce((total, row) => total + row.needsFunding, 0);
+  const coveredByPaycheck = rows.reduce(
+    (total, row) => total + row.coveredByPaycheck,
+    0,
+  );
   const firstShortDate = firstShort ? day(firstShort.date) : '';
 
   return (
@@ -131,7 +163,7 @@ export function FixedGlance({ track, progress, isNarrow }: FixedGlanceProps) {
                 key: 'needs-funding',
                 label: <Trans>Envelopes still need</Trans>,
                 value: needsFunding,
-                color: needsFunding > 0 ? theme.warningText : undefined,
+                color: firstShort ? theme.warningText : undefined,
                 note: firstShort ? (
                   firstShort.daysAway < 0 ? (
                     <Trans>
@@ -142,12 +174,15 @@ export function FixedGlance({ track, progress, isNarrow }: FixedGlanceProps) {
                       First by {{ firstShortDate } as TransObjectLiteral}
                     </Trans>
                   )
+                ) : coveredByPaycheck > 0 ? (
+                  <Trans>The next paycheck covers it</Trans>
                 ) : (
                   <Trans>Everything due is covered</Trans>
                 ),
               },
             ]}
           />
+          <PastDayNote track={track} scrub={scrub} />
           <View style={{ gap: 10, flexShrink: 0 }}>
             <GlanceLegend
               isNarrow={isNarrow}
@@ -167,11 +202,15 @@ export function FixedGlance({ track, progress, isNarrow }: FixedGlanceProps) {
                   mark: marker('short'),
                   label: <Trans>Needs funding</Trans>,
                 },
-                {
-                  key: 'overdue',
-                  mark: marker('overdue'),
-                  label: <Trans>Overdue</Trans>,
-                },
+                ...(payments.some(p => p.status === 'overdue')
+                  ? [
+                      {
+                        key: 'overdue',
+                        mark: marker('overdue'),
+                        label: <Trans>Overdue</Trans>,
+                      },
+                    ]
+                  : []),
                 {
                   key: 'covered-through',
                   mark: (
@@ -186,12 +225,50 @@ export function FixedGlance({ track, progress, isNarrow }: FixedGlanceProps) {
                   ),
                   label: <Trans>Envelope covers through</Trans>,
                 },
+                ...(coveredByPaycheck > 0
+                  ? [
+                      {
+                        key: 'coming-soon',
+                        mark: (
+                          <View
+                            style={{
+                              width: 14,
+                              height: 8,
+                              borderRadius: 4,
+                              backgroundColor: comingSoonSwatch,
+                            }}
+                          />
+                        ),
+                        label: <Trans>Next paycheck covers</Trans>,
+                      },
+                    ]
+                  : []),
+                ...(incomeMarks.some(mark => mark.isReceived)
+                  ? [
+                      {
+                        key: 'income-received',
+                        mark: <IncomeGlyph isReceived />,
+                        label: <Trans>Income received</Trans>,
+                      },
+                    ]
+                  : []),
+                ...(incomeMarks.some(mark => !mark.isReceived)
+                  ? [
+                      {
+                        key: 'income-expected',
+                        mark: <IncomeGlyph isReceived={false} />,
+                        label: <Trans>Income expected</Trans>,
+                      },
+                    ]
+                  : []),
               ]}
             />
             <TrackPanel
               isNarrow={isNarrow}
-              todayFraction={progress.fraction}
+              todayFraction={progress.position}
               scale={1}
+              scrub={scrub}
+              incomeMarks={incomeMarks}
               headings={[
                 <Trans key="spent">Spent</Trans>,
                 <Trans key="envelope">Envelope</Trans>,
@@ -219,7 +296,7 @@ export function FixedGlance({ track, progress, isNarrow }: FixedGlanceProps) {
                   <FixedTrackRow
                     key={row.id}
                     row={row}
-                    todayFraction={progress.fraction}
+                    todayFraction={progress.position}
                     daysInMonth={progress.daysInMonth}
                     isNarrow={isNarrow}
                   />

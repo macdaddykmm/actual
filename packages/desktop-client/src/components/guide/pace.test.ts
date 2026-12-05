@@ -20,6 +20,9 @@ function category(
     funded: 50000,
     spent: 0,
     balance: 50000,
+    comingSoon: 0,
+    spentByDay: [],
+    fundedByDay: [],
     payments: [],
     goals: [],
     ...values,
@@ -32,6 +35,7 @@ describe('getMonthProgress', () => {
       day: 5,
       daysInMonth: 31,
       fraction: 5 / 31,
+      position: 4.5 / 31,
     });
   });
 
@@ -109,6 +113,16 @@ describe('getPaceRow', () => {
     expect(
       getPaceRow(category({ ...none, spent: 2000, balance: 0 }), 0.5).status,
     ).toBe('unplanned');
+  });
+});
+
+describe('coming soon', () => {
+  it('shows only the share of the next paycheck that fits the plan', () => {
+    const row = getPaceRow(
+      category({ planned: 40000, funded: 10000, comingSoon: 50000 }),
+      0.5,
+    );
+    expect(row.comingSoon).toBe(30000);
   });
 });
 

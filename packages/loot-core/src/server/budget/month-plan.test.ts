@@ -64,12 +64,12 @@ describe('getOccurrences', () => {
 describe('matchReceived', () => {
   it('counts a paycheck that arrived a couple of days early', () => {
     expect(matchReceived(['2026-12-04', '2026-12-18'], ['2026-12-02'])).toEqual(
-      new Set(['2026-12-04']),
+      new Map([['2026-12-04', '2026-12-02']]),
     );
   });
 
   it('ignores deposits too far from any scheduled date', () => {
-    expect(matchReceived(['2026-12-18'], ['2026-12-04'])).toEqual(new Set());
+    expect(matchReceived(['2026-12-18'], ['2026-12-04'])).toEqual(new Map());
   });
 
   it('matches each deposit to one scheduled date', () => {
@@ -78,6 +78,11 @@ describe('matchReceived', () => {
         ['2026-11-27', '2026-12-11', '2026-12-25'],
         ['2026-11-27', '2026-12-11'],
       ),
-    ).toEqual(new Set(['2026-11-27', '2026-12-11']));
+    ).toEqual(
+      new Map([
+        ['2026-11-27', '2026-11-27'],
+        ['2026-12-11', '2026-12-11'],
+      ]),
+    );
   });
 });

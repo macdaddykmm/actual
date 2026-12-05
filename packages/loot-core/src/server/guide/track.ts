@@ -1,6 +1,9 @@
 import { aqlQuery } from '#server/aql';
 import { getSheetValue, isTrackingBudget } from '#server/budget/actions';
-import { dryRunAllCategoryTemplates } from '#server/budget/goal-template';
+import {
+  dryRunAllCategoryTemplates,
+  dryRunTemplatesWithFunds,
+} from '#server/budget/goal-template';
 import { getExpectedIncome } from '#server/budget/month-plan';
 import type { MonthPlanIncome } from '#server/budget/month-plan';
 import * as db from '#server/db';
@@ -11,6 +14,10 @@ import type { Template } from '#types/models/templates';
 
 import { getGoals } from './goals';
 import type { GuideGoal } from './goals';
+import { getBudgetedByDay, getDailySpending } from './history';
+import type { ByDay } from './history';
+import { getIncomeMoments } from './income';
+import type { GuideIncomeMoment } from './income';
 import { getMonthPayments } from './payments';
 import type { GuidePayment } from './payments';
 
@@ -27,6 +34,15 @@ export type GuideTrackCategory = {
   spent: number;
   /** Left in the envelope */
   balance: number;
+  /**
+   * What the templates would move into the envelope from money ready to
+   * budget plus the next paycheck this month, beyond what's there now
+   */
+  comingSoon: number;
+  /** What was spent on each day of the month (refunds count against it) */
+  spentByDay: ByDay;
+  /** What the envelope had been funded with by the end of each day */
+  fundedByDay: ByDay;
   /** Scheduled payments due this month that draw from this category */
   payments: GuidePayment[];
   /** Long-term targets from the category's templates, soonest first */
@@ -59,6 +75,13 @@ export type GuideTrack = {
   month: string;
   income: GuideIncome;
   groups: GuideTrackGroup[];
+  /** Income that arrived this month and scheduled income still expected */
+  incomeMoments: GuideIncomeMoment[];
+  /**
+   * Whether envelope amounts on earlier days come from the budget's sync
+   * history; without it (a budget that isn't synced) they're today's amounts
+   */
+  hasFundingHistory: boolean;
   /** Scheduled payments due this month that couldn't be tied to a category */
   unmatchedPayments: GuidePayment[];
   /** Why the templates couldn't be read; planned amounts are missing then */
@@ -93,7 +116,11 @@ export async function getGuideTrack({
   }
   const income = await getIncome(month, sheetName, stillToFund);
   const payments = await getMonthPayments(month);
+  const incomeMoments = await getIncomeMoments(month);
+  const comingSoon = await getComingSoon(month, income.next);
   const templates = await getCategoryTemplates();
+  const dailySpending = await getDailySpending(month);
+  const days = Number(monthUtils.lastDayOfMonth(month).slice(8));
 
   const result: GuideTrackGroup[] = [];
   for (const group of groups) {
@@ -115,6 +142,13 @@ export async function getGuideTrack({
         funded: balance - sumAmount,
         spent: -sumAmount,
         balance,
+        comingSoon: Math.max(
+          0,
+          (comingSoon[category.id] ?? budgeted) - budgeted,
+        ),
+        spentByDay: dailySpending.get(category.id) ?? new Array(days).fill(0),
+        // Filled in below, once every category's budget history is read
+        fundedByDay: [],
         payments: payments.byCategory.get(category.id) ?? [],
         goals: getGoals(templates.get(category.id) ?? [], month),
       });
@@ -124,13 +158,42 @@ export async function getGuideTrack({
     }
   }
 
+  const allCategories = result.flatMap(group => group.categories);
+  const { byCategory: budgetedByDay, hasHistory } = await getBudgetedByDay(
+    month,
+    new Map(allCategories.map(c => [c.id, c.budgeted])),
+  );
+  for (const category of allCategories) {
+    // Carryover from last month stays as it is; only this month's budget moves
+    const carried = category.funded - category.budgeted;
+    category.fundedByDay = (budgetedByDay.get(category.id) ?? []).map(
+      budgeted => carried + budgeted,
+    );
+  }
+
   return {
     month,
     income,
     groups: result,
+    incomeMoments,
+    hasFundingHistory: hasHistory,
     unmatchedPayments: payments.unmatched,
     templateErrors: errors,
   };
+}
+
+/**
+ * How the templates would share out what's ready to budget plus the next
+ * paycheck, when that paycheck lands this month
+ */
+async function getComingSoon(
+  month: string,
+  next: MonthPlanIncome | null,
+): Promise<Record<CategoryEntity['id'], number>> {
+  const extra =
+    next && monthUtils.monthFromDate(next.date) === month ? next.amount : 0;
+  const { allocated, errors } = await dryRunTemplatesWithFunds(month, extra);
+  return errors.length > 0 ? {} : allocated;
 }
 
 async function getCategoryTemplates(): Promise<

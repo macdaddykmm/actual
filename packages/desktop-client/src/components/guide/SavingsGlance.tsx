@@ -11,7 +11,7 @@ import { PrivacyFilter } from '#components/PrivacyFilter';
 import { GlanceFigureRow } from './GlanceFigureRow';
 import { GlanceLegend } from './GlanceLegend';
 import { GuideSection } from './GuideSection';
-import { unfundedColor } from './PaceRail';
+import { comingSoonSwatch, unfundedBackground } from './PaceRail';
 import { getSavingsRow } from './savings';
 import type { SavingsRow } from './savings';
 import { goalGroundColor, savedColor } from './SavingsRail';
@@ -35,10 +35,8 @@ function sum(
   return rows.reduce((total, row) => total + row[field], 0);
 }
 
-const swatch = (color: string) => (
-  <View
-    style={{ width: 14, height: 8, borderRadius: 4, backgroundColor: color }}
-  />
+const swatch = (background: string) => (
+  <View style={{ width: 14, height: 8, borderRadius: 4, background }} />
 );
 
 /**
@@ -138,9 +136,18 @@ export function SavingsGlance({ track, isNarrow }: SavingsGlanceProps) {
                   mark: swatch(savedColor),
                   label: <Trans>Saved</Trans>,
                 },
+                ...(rows.some(row => row.comingSoon > 0)
+                  ? [
+                      {
+                        key: 'coming-soon',
+                        mark: swatch(comingSoonSwatch),
+                        label: <Trans>Coming next paycheck</Trans>,
+                      },
+                    ]
+                  : []),
                 {
                   key: 'planned',
-                  mark: swatch(unfundedColor),
+                  mark: swatch(unfundedBackground),
                   label: <Trans>This month's share, not added yet</Trans>,
                 },
                 {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Trans } from 'react-i18next';
 
 import { View } from '@actual-app/components/view';
@@ -28,6 +28,19 @@ export function TrackView({ isNarrow }: TrackViewProps) {
   const month = monthUtils.currentMonth();
   const state = useGuideTrack(month);
   const progress = getMonthProgress(month);
+  // An earlier day picked by dragging the "today" tag back; null is today
+  const [pickedDay, setPickedDay] = useState<number | null>(null);
+  const day = Math.min(pickedDay ?? progress.day, progress.day);
+  const date = `${month}-${String(Math.max(day, 1)).padStart(2, '0')}`;
+  const shownProgress = getMonthProgress(month, date);
+  const scrub = {
+    month,
+    day,
+    today: progress.day,
+    daysInMonth: progress.daysInMonth,
+    onDayChange: (next: number) =>
+      setPickedDay(next >= progress.day ? null : next),
+  };
 
   let content;
   if (state.status === 'unavailable') {
@@ -55,13 +68,21 @@ export function TrackView({ isNarrow }: TrackViewProps) {
     content = (
       <>
         <IncomeGlance track={track} progress={progress} isNarrow={isNarrow} />
-        <FlexibleGlance track={track} progress={progress} isNarrow={isNarrow} />
+        <FlexibleGlance
+          track={track}
+          progress={shownProgress}
+          scrub={scrub}
+          date={date}
+          isNarrow={isNarrow}
+        />
         {/* Older backends (a page loaded before an update) have no payments */}
         {track.unmatchedPayments && (
           <>
             <FixedGlance
               track={track}
-              progress={progress}
+              progress={shownProgress}
+              scrub={scrub}
+              date={date}
               isNarrow={isNarrow}
             />
             <SavingsGlance track={track} isNarrow={isNarrow} />

@@ -89,6 +89,15 @@ export function SavingsIndicator({ row }: SavingsIndicatorProps) {
                 },
               ]
             : []),
+          ...(row.comingSoon > 0
+            ? [
+                {
+                  key: 'coming-soon',
+                  label: t('Coming with the next paycheck'),
+                  value: amount(row.comingSoon),
+                },
+              ]
+            : []),
           ...(row.withdrawn > 0
             ? [
                 {

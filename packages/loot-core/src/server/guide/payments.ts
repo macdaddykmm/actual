@@ -15,6 +15,8 @@ export type GuidePayment = {
   amount: number;
   /** A transaction for this date has been linked to the schedule */
   isPaid: boolean;
+  /** When that transaction posted */
+  paidOn: string | null;
   /** Paid without the user doing anything: the schedule says so */
   isAutopay: boolean;
 };
@@ -95,6 +97,7 @@ export async function getMonthPayments(
         date,
         amount: -getScheduledAmount(schedule._amount),
         isPaid: paid.has(date),
+        paidOn: paid.get(date) ?? null,
         isAutopay: schedule.posts_transaction || /autopay/i.test(name),
       };
       const categoryId = categoryFor.get(schedule.id);

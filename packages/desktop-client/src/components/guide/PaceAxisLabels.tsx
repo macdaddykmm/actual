@@ -1,19 +1,30 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import type { ReactNode } from 'react';
-import { Trans } from 'react-i18next';
 
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 
+import { IncomeMarks } from './IncomeMarks';
+import type { DayScrub, IncomeMark } from './timeline';
+import { TodayPill } from './TodayPill';
+import { TodayReturn } from './TodayReturn';
+import { HEADINGS_HEIGHT, TAG_TOP } from './trackLayout';
+
 type PaceAxisLabelsProps = {
   /** Over the left, center and right amounts of each row */
   headings: [ReactNode, ReactNode, ReactNode];
-  /** How far through the month today is, from 0 to 1; 0 hides the tag */
+  /** Where the shown day sits on the rails, from 0 to 1; 0 hides the tag */
   todayFraction: number;
   /** How far past the plan the shared scale reaches (1 = the plan) */
   scale: number;
+  /** Lets the tag be dragged back to an earlier day */
+  scrub?: DayScrub;
+  incomeMarks?: IncomeMark[];
 };
+
+// The tag rides at the top of the strip, income marks along its bottom
+const STRIP_HEIGHT = 32;
 
 const headingText = {
   fontSize: 12,
@@ -23,26 +34,29 @@ const headingText = {
 };
 
 /**
- * The headings over the rails, lined up with the amounts in each row, with
- * the "Today" tag riding above them. The
- * tag is ringed in the panel's color, so wherever the month has got to it
- * covers the headings cleanly instead of colliding with them.
+ * The column headings over the rails, lined up with the amounts in each row,
+ * and under them a strip where the "Today" tag slides and income is marked.
  */
 export function PaceAxisLabels({
   headings,
   todayFraction,
   scale,
+  scrub,
+  incomeMarks = [],
 }: PaceAxisLabelsProps) {
+  const trackRef = useRef<HTMLDivElement>(null);
   const showToday = todayFraction > 0 && todayFraction < 1;
+  const todayLeft = `${(todayFraction / scale) * 100}%`;
 
   return (
-    <View style={{ position: 'relative', flex: 1, justifyContent: 'center' }}>
+    <View ref={trackRef} style={{ flex: 1 }}>
       <View
         style={{
           display: 'grid',
           gridTemplateColumns: '1fr auto 1fr',
           columnGap: 8,
           alignItems: 'center',
+          height: HEADINGS_HEIGHT,
         }}
       >
         <Text style={{ ...headingText, justifySelf: 'start' }}>
@@ -55,27 +69,33 @@ export function PaceAxisLabels({
           {headings[2]}
         </Text>
       </View>
-      {showToday && (
-        <Text
-          style={{
-            position: 'absolute',
-            top: '50%',
-            left: `${(todayFraction / scale) * 100}%`,
-            transform: 'translate(-50%, -50%)',
-            padding: '1px 6px',
-            borderRadius: 4,
-            fontSize: 11,
-            fontWeight: 600,
-            color: theme.buttonPrimaryText,
-            backgroundColor: theme.buttonPrimaryBackground,
-            boxShadow: `0 0 0 4px ${theme.tableBackground}`,
-            whiteSpace: 'nowrap',
-            zIndex: 2,
-          }}
-        >
-          <Trans>Today</Trans>
-        </Text>
-      )}
+      <View style={{ position: 'relative', height: STRIP_HEIGHT }}>
+        <IncomeMarks marks={incomeMarks} scale={scale} />
+        {showToday && (
+          // Joins the tag to the line running down through the rows
+          <View
+            aria-hidden
+            style={{
+              position: 'absolute',
+              left: todayLeft,
+              top: TAG_TOP + 10,
+              bottom: 0,
+              borderLeft: `1.5px solid ${theme.pageTextLight}`,
+            }}
+          />
+        )}
+        {scrub && scrub.day < scrub.today && (
+          <TodayReturn scrub={scrub} scale={scale} />
+        )}
+        {showToday && (
+          <TodayPill
+            fraction={todayFraction}
+            scale={scale}
+            scrub={scrub}
+            trackRef={trackRef}
+          />
+        )}
+      </View>
     </View>
   );
 }

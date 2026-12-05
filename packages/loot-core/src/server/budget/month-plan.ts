@@ -17,6 +17,8 @@ export type MonthPlanIncome = {
   name: string;
   date: string;
   amount: number;
+  /** Set when asked to include income that has already arrived */
+  isReceived?: boolean;
 };
 
 export type MonthPlan = {
@@ -94,6 +96,7 @@ export async function getMonthPlan({
 
 export async function getExpectedIncome(
   month: string,
+  { includeReceived = false }: { includeReceived?: boolean } = {},
 ): Promise<MonthPlanIncome[]> {
   const monthStart = monthUtils.firstDayOfMonth(month);
   const monthEnd = monthUtils.lastDayOfMonth(month);
@@ -152,12 +155,15 @@ export async function getExpectedIncome(
       linked.filter(t => t.schedule === schedule.id).map(t => t.date),
     );
     for (const date of occurrences) {
-      if (date < monthStart || received.has(date)) continue;
+      if (date < monthStart) continue;
+      const isReceived = received.has(date);
+      if (isReceived && !includeReceived) continue;
       expected.push({
         scheduleId: schedule.id,
         name: schedule.name || '',
         date,
         amount: getScheduledAmount(schedule._amount),
+        ...(includeReceived && { isReceived }),
       });
     }
   }
@@ -188,8 +194,9 @@ export function getOccurrences(
 export function matchReceived(
   occurrences: string[],
   transactionDates: string[],
-): Set<string> {
-  const received = new Set<string>();
+): Map<string, string> {
+  // Each matched scheduled date, with the date its transaction posted
+  const received = new Map<string, string>();
   for (const txDate of [...transactionDates].sort()) {
     let best: string | null = null;
     let bestDistance = Infinity;
@@ -201,7 +208,7 @@ export function matchReceived(
         bestDistance = distance;
       }
     }
-    if (best) received.add(best);
+    if (best) received.set(best, txDate);
   }
   return received;
 }

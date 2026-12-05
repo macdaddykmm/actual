@@ -4,7 +4,12 @@ import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 
 import type { FixedPayment, FixedRow, PaymentStatus } from './fixed';
-import { getFundedColor, RAIL_HEIGHT, unfundedColor } from './PaceRail';
+import {
+  comingSoonColor,
+  getFundedColor,
+  RAIL_HEIGHT,
+  unfundedBackground,
+} from './PaceRail';
 
 const MARKER_SIZE = 12;
 
@@ -22,6 +27,12 @@ export function getMarkerStyle(status: PaymentStatus) {
       return { backgroundColor: theme.reportsBlue, border: 'none' };
     case 'overdue':
       return { backgroundColor: theme.errorText, border: 'none' };
+    case 'incoming':
+      // Ringed like a covered payment, filled with the paycheck's green
+      return {
+        backgroundColor: comingSoonColor,
+        border: `2px solid ${theme.reportsBlue}`,
+      };
     case 'short':
       return {
         backgroundColor: theme.tableBackground,
@@ -35,6 +46,12 @@ export function getMarkerStyle(status: PaymentStatus) {
   }
 }
 
+/** Where a date's day sits on a month's calendar rail, from 0 to 1 */
+export function dayFraction(date: string, daysInMonth: number) {
+  const day = Number(date.slice(8));
+  return (day - 0.5) / daysInMonth;
+}
+
 function dayPosition(date: string, daysInMonth: number) {
   const day = Number(date.slice(8));
   return ((day - 0.5) / daysInMonth) * 100;
@@ -42,21 +59,31 @@ function dayPosition(date: string, daysInMonth: number) {
 
 /**
  * A fixed category's month as a calendar: each scheduled payment sits on its
- * date, and the tint shows how far into the month the envelope covers them
+ * date, and the tint shows how far into the month the envelope covers them,
+ * then how much further the next paycheck carries it
  */
 export function PaymentTimeline({
   row,
   daysInMonth,
   describe,
 }: PaymentTimelineProps) {
+  const startOf = (date: string) =>
+    ((Number(date.slice(8)) - 1) / daysInMonth) * 100;
+  const firstGap = row.payments.find(
+    p => p.status === 'incoming' || p.status === 'short',
+  );
   let coveredWidth: number;
-  if (row.nextShort) {
-    const day = Number(row.nextShort.date.slice(8));
-    coveredWidth = ((day - 1) / daysInMonth) * 100;
+  if (firstGap) {
+    coveredWidth = startOf(firstGap.date);
   } else if (row.payments.some(p => !p.isPaid) || row.funded >= row.plan) {
     coveredWidth = 100;
   } else {
     coveredWidth = 0;
+  }
+  // The next paycheck carries the cover on, up to the first bill it can't meet
+  let comingSoonWidth = 0;
+  if (firstGap?.status === 'incoming') {
+    comingSoonWidth = row.nextShort ? startOf(row.nextShort.date) : 100;
   }
 
   return (
@@ -73,9 +100,23 @@ export function PaymentTimeline({
           position: 'absolute',
           inset: 0,
           borderRadius: RAIL_HEIGHT / 2,
-          backgroundColor: unfundedColor,
+          background: unfundedBackground,
         }}
       />
+      {comingSoonWidth > 0 && (
+        <View
+          aria-hidden
+          style={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            left: 0,
+            width: `${comingSoonWidth}%`,
+            borderRadius: RAIL_HEIGHT / 2,
+            backgroundColor: comingSoonColor,
+          }}
+        />
+      )}
       <View
         aria-hidden
         style={{

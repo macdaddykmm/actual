@@ -3,7 +3,7 @@ import React from 'react';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 
-import { RAIL_HEIGHT, unfundedColor } from './PaceRail';
+import { comingSoonColor, RAIL_HEIGHT, unfundedBackground } from './PaceRail';
 import type { SavingsRow } from './savings';
 
 type SavingsRailProps = {
@@ -16,8 +16,8 @@ export const savedColor = theme.reportsGreen;
 export const goalGroundColor = `color-mix(in srgb, ${theme.pageTextSubdued} 10%, transparent)`;
 
 /**
- * A fund measured against its goal: solid for what's saved, gray for what
- * this month's plan still adds
+ * A fund measured against its goal: solid for what's saved, faint for what
+ * the next paycheck brings, gray for what this month's plan still adds
  */
 export function SavingsRail({ row }: SavingsRailProps) {
   const scale = row.goal
@@ -27,6 +27,7 @@ export function SavingsRail({ row }: SavingsRailProps) {
     Math.max(0, Math.min(value / scale, 1)) * 100;
   const savedWidth = toPercent(row.saved);
   const plannedWidth = toPercent(row.saved + row.stillToFund);
+  const comingSoonWidth = toPercent(Math.max(row.saved, 0) + row.comingSoon);
 
   const segment = {
     position: 'absolute' as const,
@@ -54,9 +55,18 @@ export function SavingsRail({ row }: SavingsRailProps) {
         style={{
           ...segment,
           width: `${plannedWidth}%`,
-          backgroundColor: unfundedColor,
+          background: unfundedBackground,
         }}
       />
+      {row.comingSoon > 0 && (
+        <View
+          style={{
+            ...segment,
+            width: `${comingSoonWidth}%`,
+            backgroundColor: comingSoonColor,
+          }}
+        />
+      )}
       <View
         style={{
           ...segment,

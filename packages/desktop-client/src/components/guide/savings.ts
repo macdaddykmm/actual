@@ -14,6 +14,8 @@ export type SavingsRow = {
   contributed: number;
   /** Planned for this month but not moved in yet */
   stillToFund: number;
+  /** The share of the next paycheck the plan would move in */
+  comingSoon: number;
   /** Spent out of the fund this month */
   withdrawn: number;
   /** The target the rail measures against, if any */
@@ -32,7 +34,7 @@ export function getSavingsRow(
   category: Pick<
     GuideTrackCategory,
     'id' | 'name' | 'planned' | 'budgeted' | 'spent' | 'balance'
-  > & { goals: GuideGoal[] },
+  > & { goals: GuideGoal[]; comingSoon?: number },
   /** No more income is expected this month to fund what's still planned */
   isIncomeDone: boolean,
 ): SavingsRow {
@@ -70,6 +72,7 @@ export function getSavingsRow(
     plan,
     contributed,
     stillToFund,
+    comingSoon: Math.min(category.comingSoon ?? 0, stillToFund),
     withdrawn: Math.max(0, category.spent),
     goal,
     otherGoals,

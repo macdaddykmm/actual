@@ -220,6 +220,8 @@ async function computeTemplates(
   categoryTemplates: Record<CategoryEntity['id'], Template[]>,
   categories: CategoryEntity[] = [],
   skipAvailableClamp: boolean = false,
+  // Money to treat as already in To Budget, such as an expected paycheck
+  extraAvailable: number = 0,
 ): Promise<ComputedTemplates> {
   // setup categories
   const isTracking = isTrackingBudget();
@@ -235,6 +237,7 @@ async function computeTemplates(
     monthUtils.sheetForMonth(month),
     isTracking ? `total-saved` : `to-budget`,
   );
+  availBudget += extraAvailable;
   const prioritiesSet = new Set<number>();
   const errors: string[] = [];
   const orphanGoals: TemplateGoal[] = [];
@@ -379,6 +382,37 @@ export async function dryRunAllCategoryTemplates(month: string): Promise<{
     planned[context.category.id] = context.getValues().budgeted;
   }
   return { planned, errors };
+}
+
+/**
+ * What every category's templates would budget this month if `extra` more
+ * money were in To Budget, without budgeting anything. Unlike the plan dry
+ * run, the templates are held to the money available, in priority order.
+ */
+export async function dryRunTemplatesWithFunds(
+  month: string,
+  extra: number,
+): Promise<{
+  allocated: Record<CategoryEntity['id'], number>;
+  errors: string[];
+}> {
+  const categoryTemplates = await getTemplates();
+  const { contexts, errors } = await computeTemplates(
+    month,
+    true,
+    categoryTemplates,
+    [],
+    false,
+    extra,
+  );
+  if (errors.length > 0) {
+    return { allocated: {}, errors };
+  }
+  const allocated: Record<CategoryEntity['id'], number> = {};
+  for (const context of contexts) {
+    allocated[context.category.id] = context.getValues().budgeted;
+  }
+  return { allocated, errors };
 }
 
 export type DryRunCategoryResult = {
