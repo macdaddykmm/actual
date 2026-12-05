@@ -5,7 +5,6 @@ import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import type { GuideTrack } from '@actual-app/core/server/guide/track';
-import * as monthUtils from '@actual-app/core/shared/months';
 import type { TransObjectLiteral } from '@actual-app/core/types/util';
 
 import { FinancialText } from '#components/FinancialText';
@@ -19,7 +18,7 @@ import { GlanceLegend } from './GlanceLegend';
 import { GuideSection } from './GuideSection';
 import { IncomeGlyph } from './IncomeGlyph';
 import type { MonthProgress } from './pace';
-import { comingSoonSwatch, getFundedColor } from './PaceRail';
+import { getFundedColor } from './PaceRail';
 import { PaceRowFigures } from './PaceRowFigures';
 import { PastDayNote } from './PastDayNote';
 import { getMarkerStyle } from './PaymentTimeline';
@@ -80,12 +79,6 @@ export function FixedGlance({
   const [groupIds, setGroupIds] = useSectionGroups('fixed', allGroups);
   const incomeMarks = useIncomeMarks(track, progress.daysInMonth);
   const isToday = scrub.day === scrub.today;
-  // The next paycheck only covers bills when looking at today, not back
-  const next = track.income.next;
-  const nextPayday =
-    isToday && next && monthUtils.monthFromDate(next.date) === track.month
-      ? next.date
-      : null;
 
   const groups = track.groups
     .filter(group => groupIds.includes(group.id))
@@ -93,10 +86,10 @@ export function FixedGlance({
       id: group.id,
       name: group.name,
       rows: group.categories.map(category =>
+        // Counting on the next paycheck to cover bills is set aside for now
         getFixedRow(
-          getCategoryOnDay(category, date, isToday),
+          { ...getCategoryOnDay(category, date, isToday), comingSoon: 0 },
           date,
-          nextPayday,
         ),
       ),
     }));
@@ -107,10 +100,6 @@ export function FixedGlance({
     .filter(payment => payment !== null)
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   const needsFunding = rows.reduce((total, row) => total + row.needsFunding, 0);
-  const coveredByPaycheck = rows.reduce(
-    (total, row) => total + row.coveredByPaycheck,
-    0,
-  );
   const firstShortDate = firstShort ? day(firstShort.date) : '';
 
   return (
@@ -174,8 +163,6 @@ export function FixedGlance({
                       First by {{ firstShortDate } as TransObjectLiteral}
                     </Trans>
                   )
-                ) : coveredByPaycheck > 0 ? (
-                  <Trans>The next paycheck covers it</Trans>
                 ) : (
                   <Trans>Everything due is covered</Trans>
                 ),
@@ -225,24 +212,6 @@ export function FixedGlance({
                   ),
                   label: <Trans>Envelope covers through</Trans>,
                 },
-                ...(coveredByPaycheck > 0
-                  ? [
-                      {
-                        key: 'coming-soon',
-                        mark: (
-                          <View
-                            style={{
-                              width: 14,
-                              height: 8,
-                              borderRadius: 4,
-                              backgroundColor: comingSoonSwatch,
-                            }}
-                          />
-                        ),
-                        label: <Trans>Next paycheck covers</Trans>,
-                      },
-                    ]
-                  : []),
                 ...(incomeMarks.some(mark => mark.isReceived)
                   ? [
                       {
