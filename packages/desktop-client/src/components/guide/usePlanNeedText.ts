@@ -5,7 +5,10 @@ import { useGoalText } from './useGoalText';
 import { useGuideMoney } from './useGuideMoney';
 import { usePaymentText } from './usePaymentText';
 
-/** Why a row needs money, in a few words */
+/**
+ * Why a row needs money, in a few words; nothing where the section's title
+ * already says it
+ */
 export function usePlanNeedText() {
   const { t } = useTranslation();
   const money = useGuideMoney();
@@ -28,11 +31,6 @@ export function usePlanNeedText() {
               name: reason.name,
               date: day(reason.date),
             });
-      case 'weeks':
-        return t('{{count}} weeks at {{weekly}} a week', {
-          count: reason.weeks,
-          weekly: money(reason.weekly),
-        });
       case 'savings':
         return reason.goal
           ? t('{{plan}} this month toward {{goal}}', {
@@ -41,7 +39,7 @@ export function usePlanNeedText() {
             })
           : t('{{plan}} this month', { plan: money(need.plan) });
       default:
-        return t("The rest of this month's plan");
+        return null;
     }
   };
 }

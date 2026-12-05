@@ -35,7 +35,7 @@ export function PlanNeedRow({
 }: PlanNeedRowProps) {
   const { t } = useTranslation();
   const money = useGuideMoney();
-  const reason = usePlanNeedText();
+  const reasonText = usePlanNeedText()(need);
 
   const suggestion =
     need.suggested > 0 ? (
@@ -86,9 +86,11 @@ export function PlanNeedRow({
       <Text style={{ fontSize: 14, fontWeight: 500, color: theme.pageText }}>
         {need.name}
       </Text>
-      <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
-        <PrivacyFilter>{reason(need)}</PrivacyFilter>
-      </Text>
+      {reasonText && (
+        <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
+          <PrivacyFilter>{reasonText}</PrivacyFilter>
+        </Text>
+      )}
     </View>
   );
 
