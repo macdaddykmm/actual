@@ -30,6 +30,7 @@ function bill(values: Partial<GuidePayment>): GuidePayment {
     amount: 10000,
     isPaid: false,
     paidOn: null,
+    canPost: true,
     isAutopay: false,
     ...values,
   };
@@ -43,7 +44,7 @@ const base = {
 };
 
 describe('getPlanNeeds', () => {
-  it('asks for overspending, bills, weeks of spending, savings, then the rest', () => {
+  it('asks for overspending, bills, savings, weeks of spending, then the rest', () => {
     const needs = getPlanNeeds({
       ...base,
       available: 1_000_000,
@@ -76,8 +77,8 @@ describe('getPlanNeeds', () => {
       // Only the bill before the next paycheck now; the other comes later
       ['bills', 'phone', 10000],
       // Dec 5 to Dec 18 is two weeks of a $620 month: $140 a week
-      ['spending', 'food', 28000],
       ['savings', 'trip', 30000],
+      ['spending', 'food', 28000],
       ['rest', 'phone', 5000],
       ['rest', 'food', 34000],
     ]);
@@ -121,5 +122,26 @@ describe('getPlanNeeds', () => {
       ],
     });
     expect(need).toMatchObject({ tier: 'bills', amount: 4000 });
+  });
+
+  it("passes a skipped row's share on to the rows after it", () => {
+    const needs = getPlanNeeds({
+      ...base,
+      available: 15000,
+      skipped: ['bills-phone'],
+      groups: [
+        {
+          id: 'bills',
+          categories: [
+            category({ id: 'phone', planned: 10000, payments: [bill({})] }),
+          ],
+        },
+        { id: 'save', categories: [category({ id: 'trip', planned: 30000 })] },
+      ],
+    });
+    expect(needs.map(n => [n.key, n.suggested, n.isSkipped])).toEqual([
+      ['bills-phone', 0, true],
+      ['savings-trip', 15000, false],
+    ]);
   });
 });

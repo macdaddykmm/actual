@@ -17,6 +17,7 @@ type PlanTierProps = {
   values: Record<string, string>;
   onChange: (key: string, value: string) => void;
   onUseAmount: (key: string, amount: number) => void;
+  onSkip: (key: string, isSkipped: boolean) => void;
   isNarrow: boolean;
 };
 
@@ -34,6 +35,7 @@ export function PlanTier({
   values,
   onChange,
   onUseAmount,
+  onSkip,
   isNarrow,
 }: PlanTierProps) {
   return (
@@ -87,6 +89,7 @@ export function PlanTier({
             value={values[need.key] ?? ''}
             onChange={value => onChange(need.key, value)}
             onUseAmount={amount => onUseAmount(need.key, amount)}
+            onSkip={isSkipped => onSkip(need.key, isSkipped)}
             isNarrow={isNarrow}
           />
         ))}

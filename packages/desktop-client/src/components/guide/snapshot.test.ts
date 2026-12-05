@@ -23,6 +23,7 @@ const category: GuideTrackCategory = {
       isPaid: true,
       paidOn: '2026-12-03',
       isAutopay: false,
+      canPost: true,
     },
   ],
   goals: [],

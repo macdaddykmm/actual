@@ -1,8 +1,9 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { Button } from '@actual-app/components/button';
 import { Input } from '@actual-app/components/input';
+import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -22,6 +23,8 @@ type PlanNeedRowProps = {
   onChange: (value: string) => void;
   /** Fill the row with what it needs, ignoring what's on hand */
   onUseAmount: (amount: number) => void;
+  /** Set the row aside for now, or bring it back */
+  onSkip: (isSkipped: boolean) => void;
   isNarrow: boolean;
 };
 
@@ -31,13 +34,14 @@ export function PlanNeedRow({
   value,
   onChange,
   onUseAmount,
+  onSkip,
   isNarrow,
 }: PlanNeedRowProps) {
   const { t } = useTranslation();
   const money = useGuideMoney();
   const reasonText = usePlanNeedText()(need);
 
-  const suggestion =
+  const offer =
     need.suggested > 0 ? (
       <Button
         variant="bare"
@@ -70,6 +74,42 @@ export function PlanNeedRow({
       </Button>
     );
 
+  const suggestion = need.isSkipped ? (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <Text style={{ fontSize: 12, color: theme.pageTextSubdued }}>
+        <Trans>Skipped</Trans>
+      </Text>
+      <Button
+        variant="bare"
+        onPress={() => onSkip(false)}
+        aria-label={t('Bring {{name}} back into the suggestions', {
+          name: need.name,
+        })}
+        style={{ padding: '2px 6px', fontSize: 12, color: theme.pageTextLink }}
+      >
+        <Trans>Restore</Trans>
+      </Button>
+    </View>
+  ) : (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+      {offer}
+      {need.suggested > 0 && (
+        <Button
+          variant="bare"
+          onPress={() => onSkip(true)}
+          aria-label={t('Skip {{name}} for now', { name: need.name })}
+          style={{
+            padding: '2px 6px',
+            fontSize: 12,
+            color: theme.pageTextSubdued,
+          }}
+        >
+          <Trans>Skip</Trans>
+        </Button>
+      )}
+    </View>
+  );
+
   const input = (
     <Input
       value={value}
@@ -82,15 +122,31 @@ export function PlanNeedRow({
   );
 
   const label = (
-    <View style={{ minWidth: 0, gap: 2 }}>
+    <View style={{ minWidth: 0, gap: 2, opacity: need.isSkipped ? 0.55 : 1 }}>
       <Text style={{ fontSize: 14, fontWeight: 500, color: theme.pageText }}>
         {need.name}
       </Text>
-      {reasonText && (
-        <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
-          <PrivacyFilter>{reasonText}</PrivacyFilter>
-        </Text>
-      )}
+      {reasonText.map((line, index) => (
+        <View key={index} style={{ flexDirection: 'row', gap: 8, minWidth: 0 }}>
+          {line.date && (
+            // A fixed column, so the names after it line up
+            <Text
+              style={{
+                fontSize: 12,
+                color: theme.pageTextLight,
+                width: 44,
+                flexShrink: 0,
+                ...styles.tnum,
+              }}
+            >
+              {line.date}
+            </Text>
+          )}
+          <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
+            <PrivacyFilter>{line.text}</PrivacyFilter>
+          </Text>
+        </View>
+      ))}
     </View>
   );
 

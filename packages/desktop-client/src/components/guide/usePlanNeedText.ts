@@ -6,40 +6,48 @@ import { useGuideMoney } from './useGuideMoney';
 import { usePaymentText } from './usePaymentText';
 
 /**
- * Why a row needs money, in a few words; nothing where the section's title
- * already says it
+ * Why a row needs money, a line each (every bill due gets its own); nothing
+ * where the section's title already says it
  */
+export type PlanNeedLine = {
+  /** A bill's due date, shown in a column of its own */
+  date?: string;
+  text: string;
+};
+
 export function usePlanNeedText() {
   const { t } = useTranslation();
   const money = useGuideMoney();
   const { day } = usePaymentText();
   const goalText = useGoalText();
 
-  return (need: PlanNeed) => {
+  return (need: PlanNeed): PlanNeedLine[] => {
     const { reason } = need;
     switch (reason.kind) {
       case 'overspent':
-        return t('Overspent by {{amount}}', { amount: money(need.amount) });
+        return [
+          {
+            text: t('Overspent by {{amount}}', { amount: money(need.amount) }),
+          },
+        ];
       case 'bills':
-        return reason.count > 1
-          ? t('{{name}} due {{date}}, and {{count}} more', {
-              name: reason.name,
-              date: day(reason.date),
-              count: reason.count - 1,
-            })
-          : t('{{name}} due {{date}}', {
-              name: reason.name,
-              date: day(reason.date),
-            });
+        return reason.bills.map(bill => ({
+          date: day(bill.date),
+          text: bill.name,
+        }));
       case 'savings':
-        return reason.goal
-          ? t('{{plan}} this month toward {{goal}}', {
-              plan: money(need.plan),
-              goal: goalText(reason.goal),
-            })
-          : t('{{plan}} this month', { plan: money(need.plan) });
+        return [
+          {
+            text: reason.goal
+              ? t('{{plan}} this month toward {{goal}}', {
+                  plan: money(need.plan),
+                  goal: goalText(reason.goal),
+                })
+              : t('{{plan}} this month', { plan: money(need.plan) }),
+          },
+        ];
       default:
-        return null;
+        return [];
     }
   };
 }

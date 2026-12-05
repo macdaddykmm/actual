@@ -8,6 +8,8 @@ type PlanActionsProps = {
   /** What's been typed into the envelopes, not saved yet */
   entered: number;
   hasSuggestions: boolean;
+  /** Something was entered or skipped, so there's something to undo */
+  canStartOver: boolean;
   isSaving: boolean;
   onFill: () => void;
   onClear: () => void;
@@ -23,6 +25,7 @@ type PlanActionsProps = {
 export function PlanActions({
   entered,
   hasSuggestions,
+  canStartOver,
   isSaving,
   onFill,
   onClear,
@@ -41,10 +44,10 @@ export function PlanActions({
   const clear = (
     <Button
       onPress={onClear}
-      isDisabled={isSaving || entered === 0}
+      isDisabled={isSaving || !canStartOver}
       style={isStacked ? { flex: 1 } : undefined}
     >
-      <Trans>Clear</Trans>
+      <Trans>Start over</Trans>
     </Button>
   );
   const save = (

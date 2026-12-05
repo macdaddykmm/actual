@@ -47,6 +47,8 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
   const [savings] = useSectionGroups('savings', allGroups);
   const [values, setValues] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
+  // Rows set aside for now; the suggestions pass their share to the rest
+  const [skipped, setSkipped] = useState<string[]>([]);
 
   // Track mode can send you straight to the bills without a category
   const unplacedRef = useRef<HTMLDivElement>(null);
@@ -68,6 +70,7 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
     today: monthUtils.currentDay(),
     nextIncomeDate,
     month: track.month,
+    skipped,
   });
 
   const amountOf = (key: string) => currencyToInteger(values[key] ?? '') ?? 0;
@@ -173,6 +176,7 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
           track={track}
           entered={entered}
           hasSuggestions={hasSuggestions}
+          canStartOver={entered !== 0 || skipped.length > 0}
           isSaving={isSaving}
           onFill={() =>
             setValues(
@@ -183,7 +187,11 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
               ),
             )
           }
-          onClear={() => setValues({})}
+          onClear={() => {
+            // Start over: nothing entered and nothing skipped
+            setValues({});
+            setSkipped([]);
+          }}
           onSave={() => void save()}
           isNarrow={isNarrow}
         />
@@ -224,6 +232,21 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
                 setValues(current => ({ ...current, [key]: value }))
               }
               onUseAmount={setAmount}
+              onSkip={(key, isSkipped) => {
+                setSkipped(current =>
+                  isSkipped
+                    ? [...current, key]
+                    : current.filter(k => k !== key),
+                );
+                // A skipped row keeps nothing typed in it
+                if (isSkipped) {
+                  setValues(current =>
+                    Object.fromEntries(
+                      Object.entries(current).filter(([k]) => k !== key),
+                    ),
+                  );
+                }
+              }}
               isNarrow={isNarrow}
             />
           );

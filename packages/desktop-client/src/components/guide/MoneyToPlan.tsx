@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Fragment, useEffect, useRef, useState } from 'react';
 import { Trans } from 'react-i18next';
 
 import { Text } from '@actual-app/components/text';
@@ -24,6 +24,7 @@ type MoneyToPlanProps = {
   /** What's been typed into the envelopes below, not saved yet */
   entered: number;
   hasSuggestions: boolean;
+  canStartOver: boolean;
   isSaving: boolean;
   onFill: () => void;
   onClear: () => void;
@@ -39,6 +40,7 @@ export function MoneyToPlan({
   track,
   entered,
   hasSuggestions,
+  canStartOver,
   isSaving,
   onFill,
   onClear,
@@ -55,7 +57,16 @@ export function MoneyToPlan({
   // leftovers before any arrives
   const received = (track.incomeMoments ?? []).filter(m => m.isReceived);
   const latest = received[received.length - 1];
+  // Every paycheck still expected this month; past the month's last one, the
+  // next one scheduled
+  const expected = (track.incomeMoments ?? []).filter(m => !m.isReceived);
   const next = track.income.next;
+  const upcoming =
+    expected.length > 0
+      ? expected
+      : next
+        ? [{ name: next.name, date: next.date, amount: next.amount }]
+        : [];
   const lastMonth = monthUtils.format(
     monthUtils.prevMonth(track.month),
     'MMMM',
@@ -94,6 +105,7 @@ export function MoneyToPlan({
               available={available}
               entered={entered}
               hasSuggestions={hasSuggestions}
+              canStartOver={canStartOver}
               isSaving={isSaving}
               onFill={onFill}
               onClear={onClear}
@@ -148,47 +160,51 @@ export function MoneyToPlan({
                 )}
               </Text>
               <Text style={{ fontSize: 13, color: theme.pageText }}>
-                {next ? (
-                  <Trans>
-                    Next income:{' '}
-                    {{ date: day(next.date) } as TransObjectLiteral} from{' '}
-                    {{ name: next.name } as TransObjectLiteral}
-                  </Trans>
+                {upcoming.length > 0 ? (
+                  <>
+                    <Trans>Remaining income:</Trans>{' '}
+                    {upcoming.map((income, index) => (
+                      <Fragment key={`${income.date}-${income.name}`}>
+                        {index > 0 && ' · '}
+                        <PrivacyFilter>
+                          <FinancialText>{money(income.amount)}</FinancialText>
+                        </PrivacyFilter>{' '}
+                        {shortName(income.name)} {day(income.date)}
+                      </Fragment>
+                    ))}
+                  </>
                 ) : (
                   <Trans>No more income scheduled this month</Trans>
                 )}
               </Text>
               {/* Always shown, so the card keeps its size as amounts change */}
-              <Text
+              <View
                 style={{
-                  fontSize: 13,
-                  color: left < 0 ? theme.errorText : theme.pageTextLight,
+                  flexDirection: 'row',
+                  alignItems: 'baseline',
+                  gap: 8,
+                  marginTop: 6,
+                  color: left < 0 ? theme.errorText : theme.noticeText,
                 }}
               >
-                {left < 0 ? (
-                  <Trans>
-                    <PrivacyFilter>
-                      <FinancialText>
-                        {{ over: money(-left) } as TransObjectLiteral}
-                      </FinancialText>
-                    </PrivacyFilter>{' '}
-                    more than you have
-                  </Trans>
-                ) : (
-                  <Trans>
-                    Still to plan:{' '}
-                    <PrivacyFilter>
-                      <FinancialText>
-                        {{ left: money(left) } as TransObjectLiteral}
-                      </FinancialText>
-                    </PrivacyFilter>
-                  </Trans>
-                )}
-              </Text>
+                <Text style={{ fontSize: 14, fontWeight: 600 }}>
+                  {left < 0 ? (
+                    <Trans>Over by</Trans>
+                  ) : (
+                    <Trans>Remaining to plan</Trans>
+                  )}
+                </Text>
+                <Text style={{ fontSize: 20, fontWeight: 600 }}>
+                  <PrivacyFilter>
+                    <FinancialText>{money(Math.abs(left))}</FinancialText>
+                  </PrivacyFilter>
+                </Text>
+              </View>
             </View>
             <PlanActions
               entered={entered}
               hasSuggestions={hasSuggestions}
+              canStartOver={canStartOver}
               isSaving={isSaving}
               onFill={onFill}
               onClear={onClear}
@@ -208,4 +224,9 @@ export function MoneyToPlan({
       </View>
     </>
   );
+}
+
+/** "Vantage paycheck" → "Vantage": the line already says it's income */
+function shortName(name: string) {
+  return name.replace(/\s+(paycheck|pay|income|deposit)$/i, '').trim() || name;
 }

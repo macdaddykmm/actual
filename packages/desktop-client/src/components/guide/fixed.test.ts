@@ -11,6 +11,7 @@ function payment(values: Partial<GuidePayment>): GuidePayment {
     amount: 10000,
     isPaid: false,
     paidOn: null,
+    canPost: true,
     isAutopay: false,
     ...values,
   };

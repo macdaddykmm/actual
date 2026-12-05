@@ -16,6 +16,7 @@ import { getMonthProgress } from './pace';
 import { SavingsGlance } from './SavingsGlance';
 import { TrackMessage } from './TrackMessage';
 import { TrackSkeleton } from './TrackSkeleton';
+import { UpcomingBills } from './UpcomingBills';
 
 type TrackViewProps = {
   isNarrow: boolean;
@@ -71,6 +72,10 @@ export function TrackView({ isNarrow }: TrackViewProps) {
     const { track } = state;
     content = (
       <>
+        {/* Older backends (a page loaded before an update) have no payments */}
+        {track.unmatchedPayments && (
+          <UpcomingBills track={track} isNarrow={isNarrow} />
+        )}
         <IncomeGlance track={track} progress={progress} isNarrow={isNarrow} />
         <FlexibleGlance
           track={track}

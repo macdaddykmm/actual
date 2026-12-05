@@ -6,8 +6,8 @@ import * as monthUtils from '@actual-app/core/shared/months';
 export type PlanTierId =
   | 'overspent'
   | 'bills'
-  | 'spending'
   | 'savings'
+  | 'spending'
   | 'rest';
 
 /** The space between the parts of Plan mode */
@@ -16,20 +16,25 @@ export function planGap(isNarrow: boolean) {
 }
 
 /** The columns of a plan row on wide screens */
-export const PLAN_ROW_COLUMNS = 'minmax(200px, 1fr) 100px 130px 130px 120px';
+export const PLAN_ROW_COLUMNS = 'minmax(200px, 1fr) 100px 130px 160px 120px';
 
 export const PLAN_TIER_ORDER: PlanTierId[] = [
   'overspent',
   'bills',
-  'spending',
   'savings',
+  'spending',
   'rest',
 ];
 
 export type PlanNeedReason =
   | { kind: 'overspent' }
-  /** Bills due before the next income; the first one named */
-  | { kind: 'bills'; name: string; date: string; count: number }
+  /** Bills due before the next income, soonest first */
+  | {
+      kind: 'bills';
+      /** The soonest due date, for ordering */
+      date: string;
+      bills: { name: string; date: string }[];
+    }
   /** Variable spending for the weeks until the next income */
   | { kind: 'weeks'; weeks: number; weekly: number; until: string }
   /** This month's share toward a fund, and the fund's long-term goal */
@@ -52,6 +57,8 @@ export type PlanNeed = {
   amount: number;
   /** What the money ready to budget can cover, most urgent rows first */
   suggested: number;
+  /** Set aside for now: suggests nothing, leaving its share to the rest */
+  isSkipped: boolean;
   reason: PlanNeedReason;
 };
 
@@ -73,12 +80,14 @@ export type PlanInput = {
   /** When the next income is expected, if it's this month */
   nextIncomeDate: string | null;
   month: string;
+  /** Rows set aside for now, by key */
+  skipped?: string[];
 };
 
 /**
  * What needs money from what's ready to budget, most urgent first: envelopes
- * already overspent, bills due before the next income, variable spending for
- * the weeks until then, this month's savings, and the rest of the month's
+ * already overspent, bills due before the next income, this month's savings,
+ * variable spending for the weeks until then, and the rest of the month's
  * plan. Each row suggests what the money on hand can cover, in that order.
  */
 export function getPlanNeeds({
@@ -88,6 +97,7 @@ export function getPlanNeeds({
   today,
   nextIncomeDate,
   month,
+  skipped = [],
 }: PlanInput): PlanNeed[] {
   const daysInMonth = Number(monthUtils.lastDayOfMonth(month).slice(8));
   const monthEnd = monthUtils.lastDayOfMonth(month);
@@ -101,7 +111,7 @@ export function getPlanNeeds({
   );
   const weeks = Math.ceil(daysToCover / 7);
 
-  const needs: Omit<PlanNeed, 'suggested'>[] = [];
+  const needs: Omit<PlanNeed, 'suggested' | 'isSkipped'>[] = [];
   const add = (
     tier: PlanTierId,
     category: GuideTrackCategory,
@@ -144,11 +154,13 @@ export function getPlanNeeds({
         const need = Math.max(0, total - onHand);
         onHand = Math.max(0, onHand - total);
         planLeft = Math.max(0, planLeft - need);
+        const bills = [...dueSoon]
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .map(payment => ({ name: payment.name, date: payment.date }));
         add('bills', category, need, {
           kind: 'bills',
-          name: dueSoon[0].name,
-          date: dueSoon[0].date,
-          count: dueSoon.length,
+          date: bills[0].date,
+          bills,
         });
       } else if (isFlexible && category.payments.length === 0 && plan > 0) {
         // The month's plan split into weeks, for the weeks until the next
@@ -197,8 +209,11 @@ export function getPlanNeeds({
 
   let remaining = Math.max(0, available);
   return ordered.map(need => {
+    if (skipped.includes(need.key)) {
+      return { ...need, suggested: 0, isSkipped: true };
+    }
     const suggested = Math.min(need.amount, remaining);
     remaining -= suggested;
-    return { ...need, suggested };
+    return { ...need, suggested, isSkipped: false };
   });
 }

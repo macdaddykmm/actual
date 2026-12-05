@@ -19,6 +19,8 @@ export type GuidePayment = {
   paidOn: string | null;
   /** Paid without the user doing anything: the schedule says so */
   isAutopay: boolean;
+  /** The schedule names an account, so a transaction can be entered for it */
+  canPost: boolean;
 };
 
 export type GuideMonthPayments = {
@@ -117,6 +119,7 @@ export async function getMonthPayments(
         isPaid: paid.has(date),
         paidOn: paid.get(date) ?? null,
         isAutopay: schedule.posts_transaction || /autopay/i.test(name),
+        canPost: !!schedule._account,
       };
       const categoryId = categoryFor.get(schedule.id);
       if (categoryId) {

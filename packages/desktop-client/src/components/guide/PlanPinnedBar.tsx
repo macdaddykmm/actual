@@ -16,6 +16,7 @@ type PlanPinnedBarProps = {
   available: number;
   entered: number;
   hasSuggestions: boolean;
+  canStartOver: boolean;
   isSaving: boolean;
   onFill: () => void;
   onClear: () => void;
@@ -31,6 +32,7 @@ export function PlanPinnedBar({
   available,
   entered,
   hasSuggestions,
+  canStartOver,
   isSaving,
   onFill,
   onClear,
@@ -80,13 +82,18 @@ export function PlanPinnedBar({
         {entered !== 0 && (
           <Text
             style={{
-              fontSize: 12,
-              color: left < 0 ? theme.errorText : theme.pageTextLight,
+              fontSize: 14,
+              fontWeight: 600,
+              color: left < 0 ? theme.errorText : theme.noticeText,
             }}
           >
-            <Trans>Still to plan:</Trans>{' '}
+            {left < 0 ? (
+              <Trans>Over by</Trans>
+            ) : (
+              <Trans>Remaining to plan</Trans>
+            )}{' '}
             <PrivacyFilter>
-              <FinancialText>{money(left)}</FinancialText>
+              <FinancialText>{money(Math.abs(left))}</FinancialText>
             </PrivacyFilter>
           </Text>
         )}
@@ -105,6 +112,7 @@ export function PlanPinnedBar({
         <PlanActions
           entered={entered}
           hasSuggestions={hasSuggestions}
+          canStartOver={canStartOver}
           isSaving={isSaving}
           onFill={onFill}
           onClear={onClear}
