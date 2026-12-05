@@ -47,6 +47,7 @@ export function PaceAxisLabels({
   const trackRef = useRef<HTMLDivElement>(null);
   const showToday = todayFraction > 0 && todayFraction < 1;
   const todayLeft = `${(todayFraction / scale) * 100}%`;
+  const hasStrip = showToday || incomeMarks.length > 0;
 
   return (
     <View ref={trackRef} style={{ flex: 1 }}>
@@ -57,6 +58,7 @@ export function PaceAxisLabels({
           columnGap: 8,
           alignItems: 'center',
           height: HEADINGS_HEIGHT,
+          marginBottom: hasStrip ? 0 : 8,
         }}
       >
         <Text style={{ ...headingText, justifySelf: 'start' }}>
@@ -69,33 +71,36 @@ export function PaceAxisLabels({
           {headings[2]}
         </Text>
       </View>
-      <View style={{ position: 'relative', height: STRIP_HEIGHT }}>
-        <IncomeMarks marks={incomeMarks} scale={scale} />
-        {showToday && (
-          // Joins the tag to the line running down through the rows
-          <View
-            aria-hidden
-            style={{
-              position: 'absolute',
-              left: todayLeft,
-              top: TAG_TOP + 10,
-              bottom: 0,
-              borderLeft: `1.5px solid ${theme.pageTextLight}`,
-            }}
-          />
-        )}
-        {scrub && scrub.day !== scrub.today && (
-          <TodayReturn scrub={scrub} scale={scale} />
-        )}
-        {showToday && (
-          <TodayPill
-            fraction={todayFraction}
-            scale={scale}
-            scrub={scrub}
-            trackRef={trackRef}
-          />
-        )}
-      </View>
+      {/* Sections without a time line (savings) have nothing to put here */}
+      {hasStrip && (
+        <View style={{ position: 'relative', height: STRIP_HEIGHT }}>
+          <IncomeMarks marks={incomeMarks} scale={scale} />
+          {showToday && (
+            // Joins the tag to the line running down through the rows
+            <View
+              aria-hidden
+              style={{
+                position: 'absolute',
+                left: todayLeft,
+                top: TAG_TOP + 10,
+                bottom: 0,
+                borderLeft: `1.5px solid ${theme.pageTextLight}`,
+              }}
+            />
+          )}
+          {scrub && scrub.day !== scrub.today && (
+            <TodayReturn scrub={scrub} scale={scale} />
+          )}
+          {showToday && (
+            <TodayPill
+              fraction={todayFraction}
+              scale={scale}
+              scrub={scrub}
+              trackRef={trackRef}
+            />
+          )}
+        </View>
+      )}
     </View>
   );
 }

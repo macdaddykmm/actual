@@ -14,7 +14,7 @@ import { GuideSection } from './GuideSection';
 import { comingSoonSwatch, unfundedBackground } from './PaceRail';
 import { getSavingsRow } from './savings';
 import type { SavingsRow } from './savings';
-import { goalGroundColor, savedColor } from './SavingsRail';
+import { savedColor } from './SavingsRail';
 import { SavingsRowFigures } from './SavingsRowFigures';
 import { SavingsTrackRow } from './SavingsTrackRow';
 import { TrackedGroupsButton } from './TrackedGroupsButton';
@@ -32,7 +32,7 @@ type SavingsGlanceProps = {
 
 function sum(
   rows: SavingsRow[],
-  field: 'saved' | 'contributed' | 'withdrawn' | 'stillToFund',
+  field: 'saved' | 'contributed' | 'withdrawn' | 'stillToFund' | 'plan',
 ) {
   return rows.reduce((total, row) => total + row[field], 0);
 }
@@ -68,13 +68,6 @@ export function SavingsGlance({
       ),
     }));
   const rows = groups.flatMap(group => group.rows);
-  // A group's goal is its funds' goals added up, when any have one
-  const groupGoal = (groupRows: SavingsRow[]) => {
-    const goals = groupRows.filter(row => row.goal);
-    return goals.length > 0
-      ? money(goals.reduce((total, row) => total + (row.goal?.amount ?? 0), 0))
-      : undefined;
-  };
   const withdrawn = sum(rows, 'withdrawn');
 
   return (
@@ -141,7 +134,7 @@ export function SavingsGlance({
                   {
                     key: 'saved',
                     mark: swatch(savedColor),
-                    label: <Trans>Saved</Trans>,
+                    label: <Trans>Added this month</Trans>,
                   },
                   ...(rows.some(row => row.comingSoon > 0)
                     ? [
@@ -155,12 +148,7 @@ export function SavingsGlance({
                   {
                     key: 'planned',
                     mark: swatch(unfundedBackground),
-                    label: <Trans>This month's share, not added yet</Trans>,
-                  },
-                  {
-                    key: 'goal',
-                    mark: swatch(goalGroundColor),
-                    label: <Trans>Rest of the goal</Trans>,
+                    label: <Trans>Still to add this month</Trans>,
                   },
                 ]}
               />
@@ -170,19 +158,19 @@ export function SavingsGlance({
               todayFraction={0}
               scale={1}
               headings={[
+                <Trans key="added">Added</Trans>,
                 <Trans key="saved">Saved</Trans>,
-                <Trans key="month">This month</Trans>,
-                <Trans key="goal">Goal</Trans>,
+                <Trans key="planned">Planned</Trans>,
               ]}
               groups={groups.map(group => ({
                 id: group.id,
                 name: group.name,
                 figures: (
                   <SavingsRowFigures
-                    saved={sum(group.rows, 'saved')}
                     contributed={sum(group.rows, 'contributed')}
                     withdrawn={sum(group.rows, 'withdrawn')}
-                    goal={groupGoal(group.rows)}
+                    saved={sum(group.rows, 'saved')}
+                    plan={sum(group.rows, 'plan')}
                     background={theme.tableRowHeaderBackground}
                   />
                 ),

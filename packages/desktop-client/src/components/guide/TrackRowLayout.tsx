@@ -10,6 +10,8 @@ import { trackGridColumns } from './trackLayout';
 
 type TrackRowLayoutProps = {
   name: string;
+  /** A quiet line under the name, such as a fund's long-term goal */
+  caption?: ReactNode;
   /** The small amounts above the rail */
   figures: ReactNode;
   rail: ReactNode;
@@ -27,6 +29,7 @@ type TrackRowLayoutProps = {
  */
 export function TrackRowLayout({
   name,
+  caption,
   figures,
   rail,
   face,
@@ -35,19 +38,34 @@ export function TrackRowLayout({
   isNarrow,
 }: TrackRowLayoutProps) {
   const nameText = (
-    <Text
-      title={name}
-      style={{
-        fontSize: 13,
-        fontWeight: 500,
-        color: theme.pageText,
-        whiteSpace: 'nowrap',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-      }}
-    >
-      {name}
-    </Text>
+    <View style={{ minWidth: 0, gap: 1 }}>
+      <Text
+        title={name}
+        style={{
+          fontSize: 13,
+          fontWeight: 500,
+          color: theme.pageText,
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        }}
+      >
+        {name}
+      </Text>
+      {caption && (
+        <Text
+          style={{
+            fontSize: 11,
+            color: theme.pageTextSubdued,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {caption}
+        </Text>
+      )}
+    </View>
   );
 
   if (isNarrow) {

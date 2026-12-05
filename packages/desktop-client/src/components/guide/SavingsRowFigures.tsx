@@ -11,20 +11,26 @@ import { GlanceFigures } from './GlanceFigures';
 import { useGuideMoney } from './useGuideMoney';
 
 type SavingsRowFiguresProps = {
-  saved: number;
+  /** Added this month */
   contributed: number;
+  /** Spent out of the fund this month */
   withdrawn: number;
-  /** The goal in a few words; null without one, undefined to leave it out */
-  goal: string | null | undefined;
+  /** What the fund holds now */
+  saved: number;
+  /** This month's share from the plan */
+  plan: number;
   background: string;
 };
 
-/** Saved, this month's money in and out, and the goal, above a fund's rail */
+/**
+ * This month's money in (and out) on the left, what the fund holds in the
+ * middle, and this month's planned share on the right, above a fund's rail
+ */
 export function SavingsRowFigures({
-  saved,
   contributed,
   withdrawn,
-  goal,
+  saved,
+  plan,
   background,
 }: SavingsRowFiguresProps) {
   const { t } = useTranslation();
@@ -34,25 +40,17 @@ export function SavingsRowFigures({
     <GlanceFigures
       background={background}
       left={{
-        title: t('Saved'),
+        title: t('Added and spent this month'),
         content: (
           <Text style={{ color: theme.pageText, fontWeight: 500 }}>
             <PrivacyFilter>
-              <FinancialText>{money(saved)}</FinancialText>
-            </PrivacyFilter>
-          </Text>
-        ),
-      }}
-      center={{
-        title: t('Added and spent this month'),
-        content: (
-          <Text style={{ color: theme.pageTextLight }}>
-            <PrivacyFilter>
-              <FinancialText>+{money(contributed)}</FinancialText>
+              <FinancialText>{money(contributed)}</FinancialText>
               {withdrawn > 0 && (
                 <>
                   {' '}
-                  <FinancialText style={{ color: theme.warningText }}>
+                  <FinancialText
+                    style={{ color: theme.warningText, fontWeight: 400 }}
+                  >
                     −{money(withdrawn)}
                   </FinancialText>
                 </>
@@ -61,16 +59,28 @@ export function SavingsRowFigures({
           </Text>
         ),
       }}
+      center={{
+        title: t('Saved in the fund'),
+        content: (
+          <Text style={{ color: theme.pageTextLight }}>
+            <PrivacyFilter>
+              <FinancialText>{money(saved)}</FinancialText>
+            </PrivacyFilter>
+          </Text>
+        ),
+      }}
       right={{
-        title: t('Goal'),
+        title: t('Planned for this month'),
         content:
-          goal === undefined ? null : goal ? (
+          plan > 0 ? (
             <Text style={{ color: theme.pageText, fontWeight: 500 }}>
-              <PrivacyFilter>{goal}</PrivacyFilter>
+              <PrivacyFilter>
+                <FinancialText>{money(plan)}</FinancialText>
+              </PrivacyFilter>
             </Text>
           ) : (
             <Text style={{ color: theme.pageTextLight }}>
-              <Trans>No goal</Trans>
+              <Trans>No plan</Trans>
             </Text>
           ),
       }}

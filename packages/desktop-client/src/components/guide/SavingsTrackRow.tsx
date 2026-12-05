@@ -1,6 +1,9 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { theme } from '@actual-app/components/theme';
+
+import { PrivacyFilter } from '#components/PrivacyFilter';
 
 import type { SavingsRow } from './savings';
 import { SavingsIndicator } from './SavingsIndicator';
@@ -14,22 +17,30 @@ type SavingsTrackRowProps = {
   isNarrow: boolean;
 };
 
-/** One savings fund against its goal */
+/** One savings fund: this month's share against the plan, and its goal */
 export function SavingsTrackRow({ row, isNarrow }: SavingsTrackRowProps) {
+  const { t } = useTranslation();
   const goalText = useGoalText();
 
   return (
     <TrackRowLayout
       name={row.name}
+      caption={
+        row.goal && (
+          <PrivacyFilter>
+            {t('Goal {{goal}}', { goal: goalText(row.goal) })}
+          </PrivacyFilter>
+        )
+      }
       isNarrow={isNarrow}
       todayFraction={0}
       scale={1}
       figures={
         <SavingsRowFigures
-          saved={row.saved}
           contributed={row.contributed}
           withdrawn={row.withdrawn}
-          goal={row.goal ? goalText(row.goal) : null}
+          saved={row.saved}
+          plan={row.plan}
           background={theme.tableBackground}
         />
       }
