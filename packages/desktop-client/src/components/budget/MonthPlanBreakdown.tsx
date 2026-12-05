@@ -145,6 +145,22 @@ export function MonthPlanBreakdown({ plan, style }: MonthPlanBreakdownProps) {
           </Trans>
         </Text>
       )}
+      {plan.errors.length === 0 && plan.templateCheck !== null && (
+        <View style={{ gap: 2 }}>
+          <Text style={{ color: theme.errorText, ...styles.smallText }}>
+            <Trans>The template check found problems:</Trans>
+          </Text>
+          <Text
+            style={{
+              color: theme.errorText,
+              whiteSpace: 'pre-wrap',
+              ...styles.smallText,
+            }}
+          >
+            {plan.templateCheck}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }

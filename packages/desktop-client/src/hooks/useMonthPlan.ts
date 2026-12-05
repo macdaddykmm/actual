@@ -1,14 +1,17 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 import { listen, send } from '@actual-app/core/platform/client/connection';
-import type { MonthPlan } from '@actual-app/core/server/budget/month-plan';
+import type { MonthPlan as ServerMonthPlan } from '@actual-app/core/server/budget/month-plan';
 import type { CategoryEntity } from '@actual-app/core/types/models';
 
 import { useFeatureFlag } from './useFeatureFlag';
 import { useLocalPref } from './useLocalPref';
 import { useSyncedPref } from './useSyncedPref';
 
-export type { MonthPlan };
+export type MonthPlan = ServerMonthPlan & {
+  /** What "Check templates" found wrong in the notes, if anything */
+  templateCheck: string | null;
+};
 
 // One shared copy of each month's plan, so every row of the budget (and the
 // summary modal, which renders outside the budget page) reads the same data
@@ -17,11 +20,35 @@ const plans = new Map<string, MonthPlan | null>();
 const subscribers = new Map<string, Set<() => void>>();
 let unlisten: (() => void) | null = null;
 let reloadTimer: ReturnType<typeof setTimeout> | null = null;
+let templatesReady: Promise<void> = Promise.resolve();
+let templateCheck: string | null = null;
+
+// Saves the templates from the category notes (as "Check templates" and
+// "Apply budget templates" do) so the plan uses the latest ones, and keeps
+// what the check found wrong to show with the plan.
+function refreshTemplates() {
+  templatesReady = (async () => {
+    try {
+      await send('budget/store-note-templates');
+    } catch {
+      // The plan still works with the templates saved last time
+    }
+    try {
+      const result = await send('budget/check-templates');
+      templateCheck =
+        result.message === 'template-errors' ? (result.pre ?? '') : null;
+    } catch {
+      templateCheck = null;
+    }
+  })();
+}
 
 async function loadPlan(month: string) {
   let plan: MonthPlan | null = null;
   try {
-    plan = await send('budget/get-month-plan', { month });
+    await templatesReady;
+    const serverPlan = await send('budget/get-month-plan', { month });
+    plan = serverPlan ? { ...serverPlan, templateCheck } : null;
   } catch {
     plan = null;
   }
@@ -42,11 +69,16 @@ function scheduleReload() {
 }
 
 function startListening() {
+  refreshTemplates();
   const stopSync = listen('sync-event', event => {
     if (
       (event.type === 'applied' || event.type === 'success') &&
       event.tables.length > 0
     ) {
+      // Saving templates changes categories, not notes, so this can't loop
+      if (event.tables.includes('notes')) {
+        refreshTemplates();
+      }
       scheduleReload();
     }
   });
@@ -59,13 +91,13 @@ function startListening() {
 
 function subscribe(month: string, notify: () => void) {
   let monthSubscribers = subscribers.get(month);
+  if (!unlisten) startListening();
   if (!monthSubscribers) {
     monthSubscribers = new Set();
     subscribers.set(month, monthSubscribers);
     void loadPlan(month);
   }
   monthSubscribers.add(notify);
-  if (!unlisten) startListening();
 
   return () => {
     monthSubscribers.delete(notify);
