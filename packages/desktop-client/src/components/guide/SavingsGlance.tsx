@@ -25,6 +25,8 @@ import { useSectionGroups } from './useSectionGroups';
 
 type SavingsGlanceProps = {
   track: GuideTrack;
+  /** Explain the marks above the panel */
+  showLegend: boolean;
   isNarrow: boolean;
 };
 
@@ -43,7 +45,11 @@ const swatch = (background: string) => (
  * Funds set aside for bigger costs later: what each holds, its goal, and
  * whether this month is adding its share
  */
-export function SavingsGlance({ track, isNarrow }: SavingsGlanceProps) {
+export function SavingsGlance({
+  track,
+  showLegend,
+  isNarrow,
+}: SavingsGlanceProps) {
   const money = useGuideMoney();
   const allGroups = track.groups.map(group => ({
     id: group.id,
@@ -128,35 +134,37 @@ export function SavingsGlance({ track, isNarrow }: SavingsGlanceProps) {
             ]}
           />
           <View style={{ gap: 10, flexShrink: 0 }}>
-            <GlanceLegend
-              isNarrow={isNarrow}
-              items={[
-                {
-                  key: 'saved',
-                  mark: swatch(savedColor),
-                  label: <Trans>Saved</Trans>,
-                },
-                ...(rows.some(row => row.comingSoon > 0)
-                  ? [
-                      {
-                        key: 'coming-soon',
-                        mark: swatch(comingSoonSwatch),
-                        label: <Trans>Coming next paycheck</Trans>,
-                      },
-                    ]
-                  : []),
-                {
-                  key: 'planned',
-                  mark: swatch(unfundedBackground),
-                  label: <Trans>This month's share, not added yet</Trans>,
-                },
-                {
-                  key: 'goal',
-                  mark: swatch(goalGroundColor),
-                  label: <Trans>Rest of the goal</Trans>,
-                },
-              ]}
-            />
+            {showLegend && (
+              <GlanceLegend
+                isNarrow={isNarrow}
+                items={[
+                  {
+                    key: 'saved',
+                    mark: swatch(savedColor),
+                    label: <Trans>Saved</Trans>,
+                  },
+                  ...(rows.some(row => row.comingSoon > 0)
+                    ? [
+                        {
+                          key: 'coming-soon',
+                          mark: swatch(comingSoonSwatch),
+                          label: <Trans>Coming next paycheck</Trans>,
+                        },
+                      ]
+                    : []),
+                  {
+                    key: 'planned',
+                    mark: swatch(unfundedBackground),
+                    label: <Trans>This month's share, not added yet</Trans>,
+                  },
+                  {
+                    key: 'goal',
+                    mark: swatch(goalGroundColor),
+                    label: <Trans>Rest of the goal</Trans>,
+                  },
+                ]}
+              />
+            )}
             <TrackPanel
               isNarrow={isNarrow}
               todayFraction={0}

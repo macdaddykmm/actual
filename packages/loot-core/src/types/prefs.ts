@@ -50,6 +50,11 @@ export type SyncedPrefs = Partial<
     | 'guide.trackedGroups'
     | 'guide.fixedGroups'
     | 'guide.savingsGroups'
+    // Track view options, 'true' or 'false' (unset means on): whether the
+    // "today" tag can slide ahead into projections, and whether each
+    // section shows its legend
+    | 'guide.showProjections'
+    | 'guide.showLegends'
     | 'sync-transfer-date'
     // Number of minutes between automatic bank syncs. '0' (or unset) disables
     // automatic syncing.

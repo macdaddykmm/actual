@@ -11,6 +11,7 @@ import { useLocalPref } from '#hooks/useLocalPref';
 
 import { GuideModeSwitch } from './GuideModeSwitch';
 import { PlanView } from './PlanView';
+import { TrackSettingsButton } from './TrackSettingsButton';
 import { TrackView } from './TrackView';
 
 /** Guide: plan the month, then track it */
@@ -24,7 +25,12 @@ export function Guide() {
     return <Navigate to="/budget" replace />;
   }
 
-  const modeSwitch = <GuideModeSwitch mode={mode} onChange={setMode} />;
+  const modeSwitch = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      {mode === 'track' && <TrackSettingsButton />}
+      <GuideModeSwitch mode={mode} onChange={setMode} />
+    </View>
+  );
 
   return (
     <Page

@@ -6,6 +6,8 @@ export type DayScrub = {
   /** The real today */
   today: number;
   daysInMonth: number;
+  /** The latest day the tag can reach: today, or the month's end to look ahead */
+  maxDay: number;
   onDayChange: (day: number) => void;
 };
 

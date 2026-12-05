@@ -48,7 +48,7 @@ export function TodayPill({
 
   const moveTo = (day: number) => {
     if (!scrub) return;
-    const next = Math.max(1, Math.min(Math.round(day), scrub.daysInMonth));
+    const next = Math.max(1, Math.min(Math.round(day), scrub.maxDay));
     if (next !== scrub.day) scrub.onDayChange(next);
   };
   const dayAt = (clientX: number) => {
@@ -77,7 +77,7 @@ export function TodayPill({
       ArrowRight: scrub.day + 1,
       ArrowUp: scrub.day + 1,
       Home: 1,
-      End: scrub.daysInMonth,
+      End: scrub.maxDay,
     };
     if (event.key in steps) {
       event.preventDefault();
@@ -92,7 +92,7 @@ export function TodayPill({
         tabIndex: 0,
         'aria-label': t('Day shown'),
         'aria-valuemin': 1,
-        'aria-valuemax': scrub.daysInMonth,
+        'aria-valuemax': scrub.maxDay,
         'aria-valuenow': scrub.day,
         'aria-valuetext': label,
         title: t(

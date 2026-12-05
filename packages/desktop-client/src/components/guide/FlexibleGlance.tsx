@@ -26,6 +26,8 @@ type FlexibleGlanceProps = {
   scrub: DayScrub;
   /** The day shown, as a date */
   date: string;
+  /** Explain the marks above the panel */
+  showLegend: boolean;
   isNarrow: boolean;
 };
 
@@ -38,6 +40,7 @@ export function FlexibleGlance({
   progress,
   scrub,
   date,
+  showLegend,
   isNarrow,
 }: FlexibleGlanceProps) {
   const today = `${scrub.month}-${String(scrub.today).padStart(2, '0')}`;
@@ -99,12 +102,14 @@ export function FlexibleGlance({
           )}
           <ShownDayNote track={track} scrub={scrub} />
           <View style={{ gap: 10, flexShrink: 0 }}>
-            <PaceLegend
-              isNarrow={isNarrow}
-              hasComingSoon={rows.some(row => row.comingSoon > 0)}
-              incomeMarks={incomeMarks}
-              isProjecting={scrub.day > scrub.today}
-            />
+            {showLegend && (
+              <PaceLegend
+                isNarrow={isNarrow}
+                hasComingSoon={rows.some(row => row.comingSoon > 0)}
+                incomeMarks={incomeMarks}
+                isProjecting={scrub.day > scrub.today}
+              />
+            )}
             <PaceTracks
               groups={groups}
               scale={getPaceScale(rows)}

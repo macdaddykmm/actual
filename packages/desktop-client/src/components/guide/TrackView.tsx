@@ -5,6 +5,7 @@ import { View } from '@actual-app/components/view';
 import * as monthUtils from '@actual-app/core/shared/months';
 
 import { useGuideTrack } from '#hooks/useGuideTrack';
+import { useTrackSettings } from '#hooks/useTrackSettings';
 
 import { FixedGlance } from './FixedGlance';
 import { FlexibleGlance } from './FlexibleGlance';
@@ -30,7 +31,9 @@ export function TrackView({ isNarrow }: TrackViewProps) {
   const progress = getMonthProgress(month);
   // Another day picked by dragging the "today" tag; null is today
   const [pickedDay, setPickedDay] = useState<number | null>(null);
-  const day = pickedDay ?? progress.day;
+  const { showProjections, showLegends } = useTrackSettings();
+  const maxDay = showProjections ? progress.daysInMonth : progress.day;
+  const day = Math.min(pickedDay ?? progress.day, maxDay);
   const date = `${month}-${String(Math.max(day, 1)).padStart(2, '0')}`;
   const shownProgress = getMonthProgress(month, date);
   const scrub = {
@@ -38,6 +41,7 @@ export function TrackView({ isNarrow }: TrackViewProps) {
     day,
     today: progress.day,
     daysInMonth: progress.daysInMonth,
+    maxDay,
     onDayChange: (next: number) =>
       setPickedDay(next === progress.day ? null : next),
   };
@@ -73,6 +77,7 @@ export function TrackView({ isNarrow }: TrackViewProps) {
           progress={shownProgress}
           scrub={scrub}
           date={date}
+          showLegend={showLegends}
           isNarrow={isNarrow}
         />
         {/* Older backends (a page loaded before an update) have no payments */}
@@ -83,9 +88,14 @@ export function TrackView({ isNarrow }: TrackViewProps) {
               progress={shownProgress}
               scrub={scrub}
               date={date}
+              showLegend={showLegends}
               isNarrow={isNarrow}
             />
-            <SavingsGlance track={track} isNarrow={isNarrow} />
+            <SavingsGlance
+              track={track}
+              showLegend={showLegends}
+              isNarrow={isNarrow}
+            />
           </>
         )}
         <GuideSection

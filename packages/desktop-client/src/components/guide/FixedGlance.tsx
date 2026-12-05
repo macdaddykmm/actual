@@ -39,6 +39,8 @@ type FixedGlanceProps = {
   scrub: DayScrub;
   /** The day shown, as a date */
   date: string;
+  /** Explain the marks above the panel */
+  showLegend: boolean;
   isNarrow: boolean;
 };
 
@@ -71,6 +73,7 @@ export function FixedGlance({
   progress,
   scrub,
   date,
+  showLegend,
   isNarrow,
 }: FixedGlanceProps) {
   const money = useGuideMoney();
@@ -178,76 +181,78 @@ export function FixedGlance({
           />
           <ShownDayNote track={track} scrub={scrub} />
           <View style={{ gap: 10, flexShrink: 0 }}>
-            <GlanceLegend
-              isNarrow={isNarrow}
-              items={[
-                {
-                  key: 'paid',
-                  mark: marker('paid'),
-                  label: <Trans>Paid</Trans>,
-                },
-                {
-                  key: 'covered',
-                  mark: marker('covered'),
-                  label: <Trans>Covered</Trans>,
-                },
-                {
-                  key: 'short',
-                  mark: marker('short'),
-                  label: <Trans>Needs funding</Trans>,
-                },
-                ...(payments.some(p => p.status === 'overdue')
-                  ? [
-                      {
-                        key: 'overdue',
-                        mark: marker('overdue'),
-                        label: <Trans>Overdue</Trans>,
-                      },
-                    ]
-                  : []),
-                {
-                  key: 'covered-through',
-                  mark: (
-                    <View
-                      style={{
-                        width: 14,
-                        height: 8,
-                        borderRadius: 4,
-                        backgroundColor: getFundedColor('on-pace'),
-                      }}
-                    />
-                  ),
-                  label: <Trans>Envelope covers through</Trans>,
-                },
-                ...(scrub.day > scrub.today
-                  ? [
-                      {
-                        key: 'projected',
-                        mark: marker('paid', true),
-                        label: <Trans>Projected as paid</Trans>,
-                      },
-                    ]
-                  : []),
-                ...(incomeMarks.some(mark => mark.isReceived)
-                  ? [
-                      {
-                        key: 'income-received',
-                        mark: <IncomeGlyph isReceived />,
-                        label: <Trans>Income received</Trans>,
-                      },
-                    ]
-                  : []),
-                ...(incomeMarks.some(mark => !mark.isReceived)
-                  ? [
-                      {
-                        key: 'income-expected',
-                        mark: <IncomeGlyph isReceived={false} />,
-                        label: <Trans>Income expected</Trans>,
-                      },
-                    ]
-                  : []),
-              ]}
-            />
+            {showLegend && (
+              <GlanceLegend
+                isNarrow={isNarrow}
+                items={[
+                  {
+                    key: 'paid',
+                    mark: marker('paid'),
+                    label: <Trans>Paid</Trans>,
+                  },
+                  {
+                    key: 'covered',
+                    mark: marker('covered'),
+                    label: <Trans>Covered</Trans>,
+                  },
+                  {
+                    key: 'short',
+                    mark: marker('short'),
+                    label: <Trans>Needs funding</Trans>,
+                  },
+                  ...(payments.some(p => p.status === 'overdue')
+                    ? [
+                        {
+                          key: 'overdue',
+                          mark: marker('overdue'),
+                          label: <Trans>Overdue</Trans>,
+                        },
+                      ]
+                    : []),
+                  {
+                    key: 'covered-through',
+                    mark: (
+                      <View
+                        style={{
+                          width: 14,
+                          height: 8,
+                          borderRadius: 4,
+                          backgroundColor: getFundedColor('on-pace'),
+                        }}
+                      />
+                    ),
+                    label: <Trans>Envelope covers through</Trans>,
+                  },
+                  ...(scrub.day > scrub.today
+                    ? [
+                        {
+                          key: 'projected',
+                          mark: marker('paid', true),
+                          label: <Trans>Projected as paid</Trans>,
+                        },
+                      ]
+                    : []),
+                  ...(incomeMarks.some(mark => mark.isReceived)
+                    ? [
+                        {
+                          key: 'income-received',
+                          mark: <IncomeGlyph isReceived />,
+                          label: <Trans>Income received</Trans>,
+                        },
+                      ]
+                    : []),
+                  ...(incomeMarks.some(mark => !mark.isReceived)
+                    ? [
+                        {
+                          key: 'income-expected',
+                          mark: <IncomeGlyph isReceived={false} />,
+                          label: <Trans>Income expected</Trans>,
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            )}
             <TrackPanel
               isNarrow={isNarrow}
               todayFraction={progress.position}
