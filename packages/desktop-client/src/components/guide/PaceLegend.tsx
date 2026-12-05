@@ -62,6 +62,19 @@ export function PaceLegend({ isNarrow, style }: PaceLegendProps) {
       >
         <Trans>Planned, not funded yet</Trans>
       </PaceLegendItem>
+      <PaceLegendItem
+        mark={
+          <View
+            style={{
+              width: 0,
+              height: 12,
+              borderLeft: `1px dashed ${theme.pageTextLight}`,
+            }}
+          />
+        }
+      >
+        <Trans>End of plan</Trans>
+      </PaceLegendItem>
     </View>
   );
 }

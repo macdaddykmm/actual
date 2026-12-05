@@ -3,6 +3,7 @@ import { Trans } from 'react-i18next';
 
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
+import { View } from '@actual-app/components/view';
 
 type PaceAxisLabelsProps = {
   /** How far through the month today is, from 0 to 1 */
@@ -11,12 +12,42 @@ type PaceAxisLabelsProps = {
   scale: number;
 };
 
-/** Names the shared lines where they enter the panel: "Today", "End of plan" */
+const headingText = {
+  fontSize: 12,
+  fontWeight: 600,
+  color: theme.pageTextLight,
+  whiteSpace: 'nowrap' as const,
+};
+
+/**
+ * The headings over the rails, lined up with the amounts in each row (spent,
+ * envelope, the month's plan), with the "Today" tag riding above them. The
+ * tag is ringed in the panel's color, so wherever the month has got to it
+ * covers the headings cleanly instead of colliding with them.
+ */
 export function PaceAxisLabels({ todayFraction, scale }: PaceAxisLabelsProps) {
   const showToday = todayFraction > 0 && todayFraction < 1;
 
   return (
-    <>
+    <View style={{ position: 'relative', flex: 1, justifyContent: 'center' }}>
+      <View
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr auto 1fr',
+          columnGap: 8,
+          alignItems: 'center',
+        }}
+      >
+        <Text style={{ ...headingText, justifySelf: 'start' }}>
+          <Trans>Spent</Trans>
+        </Text>
+        <Text style={{ ...headingText, justifySelf: 'center' }}>
+          <Trans>Envelope</Trans>
+        </Text>
+        <Text style={{ ...headingText, justifySelf: 'end' }}>
+          <Trans>Planned</Trans>
+        </Text>
+      </View>
       {showToday && (
         <Text
           style={{
@@ -30,6 +61,7 @@ export function PaceAxisLabels({ todayFraction, scale }: PaceAxisLabelsProps) {
             fontWeight: 600,
             color: theme.buttonPrimaryText,
             backgroundColor: theme.buttonPrimaryBackground,
+            boxShadow: `0 0 0 4px ${theme.tableBackground}`,
             whiteSpace: 'nowrap',
             zIndex: 2,
           }}
@@ -37,21 +69,6 @@ export function PaceAxisLabels({ todayFraction, scale }: PaceAxisLabelsProps) {
           <Trans>Today</Trans>
         </Text>
       )}
-      {scale > 1 && (
-        <Text
-          style={{
-            position: 'absolute',
-            top: '50%',
-            left: `calc(${100 / scale}% + 5px)`,
-            transform: 'translateY(-50%)',
-            fontSize: 11,
-            color: theme.pageTextLight,
-            whiteSpace: 'nowrap',
-          }}
-        >
-          <Trans>End of plan</Trans>
-        </Text>
-      )}
-    </>
+    </View>
   );
 }

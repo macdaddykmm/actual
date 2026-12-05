@@ -13,7 +13,7 @@ import { PaceAxisLabels } from './PaceAxisLabels';
 import { PaceLines } from './PaceLines';
 import { PaceRowFigures } from './PaceRowFigures';
 import { PaceTrackRow } from './PaceTrackRow';
-import { narrowRailColumns, trackGridColumns } from './trackLayout';
+import { trackGridColumns } from './trackLayout';
 import { useGuideMoney } from './useGuideMoney';
 
 export type PaceGroup = {
@@ -49,12 +49,6 @@ export function PaceTracks({
   const money = useGuideMoney();
   const showToday = todayFraction > 0 && todayFraction < 1;
 
-  const planLabel = (
-    <Text style={{ ...headerText, alignSelf: 'center', textAlign: 'right' }}>
-      <Trans>🎯 Month</Trans>
-    </Text>
-  );
-
   return (
     <View
       style={{
@@ -68,15 +62,12 @@ export function PaceTracks({
       {isNarrow ? (
         <View
           style={{
-            display: 'grid',
-            gridTemplateColumns: narrowRailColumns,
-            columnGap: 12,
             height: 30,
             paddingInline: 14,
             flexShrink: 0,
           }}
         >
-          <View style={{ position: 'relative' }}>
+          <View style={{ position: 'relative', flex: 1 }}>
             <PaceAxisLabels todayFraction={todayFraction} scale={scale} />
             {showToday && (
               <View
@@ -91,7 +82,6 @@ export function PaceTracks({
               />
             )}
           </View>
-          {planLabel}
         </View>
       ) : (
         <View
@@ -111,13 +101,12 @@ export function PaceTracks({
           <View style={{ position: 'relative' }}>
             <PaceAxisLabels todayFraction={todayFraction} scale={scale} />
           </View>
-          {planLabel}
           <View />
         </View>
       )}
 
       {groups.map(group => {
-        const planTotal = (
+        const groupTarget = (
           <Text
             style={{
               ...headerText,
@@ -135,6 +124,7 @@ export function PaceTracks({
           <PaceRowFigures
             spent={sum(group.rows, 'spent')}
             funded={sum(group.rows, 'funded')}
+            plan={sum(group.rows, 'plan')}
             background={theme.tableRowHeaderBackground}
           />
         );
@@ -156,7 +146,7 @@ export function PaceTracks({
                 }}
               >
                 <Text style={headerText}>{group.name}</Text>
-                {planTotal}
+                {groupTarget}
               </View>
             ) : (
               <View
@@ -181,7 +171,6 @@ export function PaceTracks({
                   <PaceLines todayFraction={todayFraction} scale={scale} />
                   {figures}
                 </View>
-                {planTotal}
                 <View />
               </View>
             )}

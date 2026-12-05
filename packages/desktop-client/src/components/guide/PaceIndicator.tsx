@@ -18,7 +18,7 @@ import { PaceStatusLabel } from './PaceStatusLabel';
 import { useGuideMoney } from './useGuideMoney';
 
 const faces: Record<PaceLevel, string> = {
-  great: '😄',
+  great: '⭐',
   fine: '🙂',
   drifting: '😕',
   'off-track': '😬',
