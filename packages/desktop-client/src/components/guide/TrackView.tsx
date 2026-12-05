@@ -2,10 +2,19 @@ import React from 'react';
 import { Trans } from 'react-i18next';
 
 import { View } from '@actual-app/components/view';
+import * as monthUtils from '@actual-app/core/shared/months';
 
-import { BudgetGlance } from './BudgetGlance';
+import { useGuideTrack } from '#hooks/useGuideTrack';
+
+import { FixedGlance } from './FixedGlance';
+import { FlexibleGlance } from './FlexibleGlance';
 import { GlancePlaceholder } from './GlancePlaceholder';
 import { GuideSection } from './GuideSection';
+import { IncomeGlance } from './IncomeGlance';
+import { getMonthProgress } from './pace';
+import { SavingsGlance } from './SavingsGlance';
+import { TrackMessage } from './TrackMessage';
+import { TrackSkeleton } from './TrackSkeleton';
 
 type TrackViewProps = {
   isNarrow: boolean;
@@ -16,38 +25,75 @@ type TrackViewProps = {
  * meant to keep you on course without the full detail of the budget
  */
 export function TrackView({ isNarrow }: TrackViewProps) {
-  return (
-    <View
-      style={{
-        flexShrink: 0,
-        gap: isNarrow ? 32 : 40,
-        maxWidth: 1120,
-        paddingTop: isNarrow ? 16 : 20,
-        paddingBottom: isNarrow ? 120 : 40,
-      }}
-    >
-      <BudgetGlance isNarrow={isNarrow} />
-      <GuideSection isNarrow={isNarrow} title={<Trans>More at a glance</Trans>}>
-        <View
-          style={{
-            flexDirection: isNarrow ? 'column' : 'row',
-            gap: 12,
-          }}
+  const month = monthUtils.currentMonth();
+  const state = useGuideTrack(month);
+  const progress = getMonthProgress(month);
+
+  let content;
+  if (state.status === 'unavailable') {
+    content = (
+      <TrackMessage>
+        <Trans>
+          Tracking follows money moved into envelopes, so it works with envelope
+          budgets only.
+        </Trans>
+      </TrackMessage>
+    );
+  } else if (state.status === 'error') {
+    content = (
+      <TrackMessage>
+        <Trans>
+          Guide couldn't load this month. Try again after the budget finishes
+          syncing.
+        </Trans>
+      </TrackMessage>
+    );
+  } else if (state.status === 'loading') {
+    content = <TrackSkeleton />;
+  } else {
+    const { track } = state;
+    content = (
+      <>
+        <IncomeGlance track={track} progress={progress} isNarrow={isNarrow} />
+        <FlexibleGlance track={track} progress={progress} isNarrow={isNarrow} />
+        {/* Older backends (a page loaded before an update) have no payments */}
+        {track.unmatchedPayments && (
+          <>
+            <FixedGlance
+              track={track}
+              progress={progress}
+              isNarrow={isNarrow}
+            />
+            <SavingsGlance track={track} isNarrow={isNarrow} />
+          </>
+        )}
+        <GuideSection
+          isNarrow={isNarrow}
+          title={<Trans>More at a glance</Trans>}
         >
-          <GlancePlaceholder title={<Trans>Funds at a glance</Trans>}>
-            <Trans>
-              Each savings goal and sinking fund, how close it is, and what this
-              month adds to it.
-            </Trans>
-          </GlancePlaceholder>
           <GlancePlaceholder title={<Trans>Debt snowball at a glance</Trans>}>
             <Trans>
               Which debt is next to pay off, how fast the balances are
               shrinking, and when you'll be debt-free.
             </Trans>
           </GlancePlaceholder>
-        </View>
-      </GuideSection>
+        </GuideSection>
+      </>
+    );
+  }
+
+  return (
+    <View
+      aria-busy={state.status === 'loading'}
+      style={{
+        flexShrink: 0,
+        gap: isNarrow ? 36 : 48,
+        maxWidth: 1120,
+        paddingTop: isNarrow ? 16 : 20,
+        paddingBottom: isNarrow ? 120 : 40,
+      }}
+    >
+      {content}
     </View>
   );
 }

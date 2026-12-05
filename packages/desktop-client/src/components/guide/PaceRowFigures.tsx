@@ -3,11 +3,11 @@ import { Trans, useTranslation } from 'react-i18next';
 
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
-import { View } from '@actual-app/components/view';
 
 import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
 
+import { GlanceFigures } from './GlanceFigures';
 import { useGuideMoney } from './useGuideMoney';
 
 type PaceRowFiguresProps = {
@@ -19,10 +19,7 @@ type PaceRowFiguresProps = {
   background: string;
 };
 
-/**
- * Above the rail: what has been spent at the left, what is in the envelope in
- * the middle, and the month's target at the right
- */
+/** Spent, in the envelope, and planned, above a spending rail */
 export function PaceRowFigures({
   spent,
   funded,
@@ -31,63 +28,35 @@ export function PaceRowFigures({
 }: PaceRowFiguresProps) {
   const { t } = useTranslation();
   const money = useGuideMoney();
-
-  const figure = {
-    position: 'relative' as const,
-    zIndex: 2,
-    flexDirection: 'row' as const,
-    alignItems: 'center',
-    gap: 4,
-    paddingInline: 3,
-    backgroundColor: background,
-    fontSize: 11,
-    lineHeight: '14px',
-    whiteSpace: 'nowrap' as const,
-  };
-
-  return (
-    <View
+  const amount = (value: number, isStrong: boolean) => (
+    <Text
       style={{
-        display: 'grid',
-        gridTemplateColumns: '1fr auto 1fr',
-        alignItems: 'center',
-        columnGap: 8,
-        marginInline: -3,
+        color: isStrong ? theme.pageText : theme.pageTextLight,
+        fontWeight: isStrong ? 500 : 400,
       }}
     >
-      <View style={{ ...figure, justifySelf: 'start' }} title={t('Spent')}>
-        <Text style={{ color: theme.pageText, fontWeight: 500 }}>
-          <PrivacyFilter>
-            <FinancialText>{money(spent)}</FinancialText>
-          </PrivacyFilter>
-        </Text>
-      </View>
-      <View
-        style={{ ...figure, justifySelf: 'center' }}
-        title={t('In the envelope')}
-      >
-        <Text style={{ color: theme.pageTextLight }}>
-          <PrivacyFilter>
-            <FinancialText>{money(funded)}</FinancialText>
-          </PrivacyFilter>
-        </Text>
-      </View>
-      <View
-        style={{ ...figure, justifySelf: 'end' }}
-        title={t('Planned for the month')}
-      >
-        {plan > 0 ? (
-          <Text style={{ color: theme.pageText, fontWeight: 500 }}>
-            <PrivacyFilter>
-              <FinancialText>{money(plan)}</FinancialText>
-            </PrivacyFilter>
-          </Text>
-        ) : (
-          <Text style={{ color: theme.pageTextLight }}>
-            <Trans>No plan</Trans>
-          </Text>
-        )}
-      </View>
-    </View>
+      <PrivacyFilter>
+        <FinancialText>{money(value)}</FinancialText>
+      </PrivacyFilter>
+    </Text>
+  );
+
+  return (
+    <GlanceFigures
+      background={background}
+      left={{ title: t('Spent'), content: amount(spent, true) }}
+      center={{ title: t('In the envelope'), content: amount(funded, false) }}
+      right={{
+        title: t('Planned for the month'),
+        content:
+          plan > 0 ? (
+            amount(plan, true)
+          ) : (
+            <Text style={{ color: theme.pageTextLight }}>
+              <Trans>No plan</Trans>
+            </Text>
+          ),
+      }}
+    />
   );
 }

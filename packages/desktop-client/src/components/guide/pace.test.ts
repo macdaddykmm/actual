@@ -20,6 +20,8 @@ function category(
     funded: 50000,
     spent: 0,
     balance: 50000,
+    payments: [],
+    goals: [],
     ...values,
   };
 }

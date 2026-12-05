@@ -7,6 +7,12 @@ import * as db from '#server/db';
 import * as monthUtils from '#shared/months';
 import { q } from '#shared/query';
 import type { CategoryEntity, CategoryGroupEntity } from '#types/models';
+import type { Template } from '#types/models/templates';
+
+import { getGoals } from './goals';
+import type { GuideGoal } from './goals';
+import { getMonthPayments } from './payments';
+import type { GuidePayment } from './payments';
 
 export type GuideTrackCategory = {
   id: CategoryEntity['id'];
@@ -21,6 +27,10 @@ export type GuideTrackCategory = {
   spent: number;
   /** Left in the envelope */
   balance: number;
+  /** Scheduled payments due this month that draw from this category */
+  payments: GuidePayment[];
+  /** Long-term targets from the category's templates, soonest first */
+  goals: GuideGoal[];
 };
 
 export type GuideTrackGroup = {
@@ -49,6 +59,8 @@ export type GuideTrack = {
   month: string;
   income: GuideIncome;
   groups: GuideTrackGroup[];
+  /** Scheduled payments due this month that couldn't be tied to a category */
+  unmatchedPayments: GuidePayment[];
   /** Why the templates couldn't be read; planned amounts are missing then */
   templateErrors: string[];
 };
@@ -80,6 +92,8 @@ export async function getGuideTrack({
     stillToFund += Math.max(0, amount - budgeted);
   }
   const income = await getIncome(month, sheetName, stillToFund);
+  const payments = await getMonthPayments(month);
+  const templates = await getCategoryTemplates();
 
   const result: GuideTrackGroup[] = [];
   for (const group of groups) {
@@ -101,6 +115,8 @@ export async function getGuideTrack({
         funded: balance - sumAmount,
         spent: -sumAmount,
         balance,
+        payments: payments.byCategory.get(category.id) ?? [],
+        goals: getGoals(templates.get(category.id) ?? [], month),
       });
     }
     if (categories.length > 0) {
@@ -108,7 +124,34 @@ export async function getGuideTrack({
     }
   }
 
-  return { month, income, groups: result, templateErrors: errors };
+  return {
+    month,
+    income,
+    groups: result,
+    unmatchedPayments: payments.unmatched,
+    templateErrors: errors,
+  };
+}
+
+async function getCategoryTemplates(): Promise<
+  Map<CategoryEntity['id'], Template[]>
+> {
+  const { data }: { data: Pick<CategoryEntity, 'id' | 'goal_def'>[] } =
+    await aqlQuery(
+      q('categories')
+        .filter({ goal_def: { $ne: null } })
+        .select(['id', 'goal_def']),
+    );
+  const result = new Map<CategoryEntity['id'], Template[]>();
+  for (const category of data) {
+    if (!category.goal_def) continue;
+    try {
+      result.set(category.id, JSON.parse(category.goal_def));
+    } catch {
+      // A note that can't be read has no goals to show
+    }
+  }
+  return result;
 }
 
 async function getIncome(

@@ -1,9 +1,7 @@
 import React from 'react';
-import type { ReactNode } from 'react';
 import { Trans } from 'react-i18next';
 
 import { theme } from '@actual-app/components/theme';
-import { View } from '@actual-app/components/view';
 import type { GuideIncome } from '@actual-app/core/server/guide/track';
 import * as monthUtils from '@actual-app/core/shared/months';
 import type { TransObjectLiteral } from '@actual-app/core/types/util';
@@ -12,7 +10,8 @@ import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
 import { useLocale } from '#hooks/useLocale';
 
-import { TrackFigure } from './TrackFigure';
+import { GlanceFigureRow } from './GlanceFigureRow';
+import type { GlanceFigureItem } from './GlanceFigureRow';
 import { useGuideMoney } from './useGuideMoney';
 
 type IncomeSummaryProps = {
@@ -28,24 +27,12 @@ export function IncomeSummary({ income, isNarrow }: IncomeSummaryProps) {
   const locale = useLocale();
   const money = useGuideMoney();
 
-  const amount = (value: number) => (
-    <PrivacyFilter>
-      <FinancialText>{money(value)}</FinancialText>
-    </PrivacyFilter>
-  );
-
   const received = money(income.received);
   const toBudget = Math.max(0, income.toBudget);
   const waitingOnIncome = Math.max(0, income.stillToFund - toBudget);
   const count = income.uncategorizedCount;
 
-  const figures: Array<{
-    key: string;
-    label: ReactNode;
-    value: number;
-    note?: ReactNode;
-    color?: string;
-  }> = [
+  const figures: GlanceFigureItem[] = [
     {
       key: 'expected',
       label: <Trans>Income expected this month</Trans>,
@@ -110,35 +97,5 @@ export function IncomeSummary({ income, isNarrow }: IncomeSummaryProps) {
     });
   }
 
-  return (
-    <View
-      style={{
-        flexShrink: 0,
-        ...(isNarrow
-          ? {
-              display: 'grid',
-              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-              columnGap: 16,
-              rowGap: 14,
-            }
-          : {
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              columnGap: 36,
-              rowGap: 12,
-            }),
-      }}
-    >
-      {figures.map(figure => (
-        <TrackFigure
-          key={figure.key}
-          label={figure.label}
-          note={figure.note}
-          color={figure.color}
-        >
-          {amount(figure.value)}
-        </TrackFigure>
-      ))}
-    </View>
-  );
+  return <GlanceFigureRow figures={figures} isNarrow={isNarrow} />;
 }

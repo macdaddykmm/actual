@@ -45,8 +45,11 @@ export type SyncedPrefs = Partial<
     | `show-group-${string}`
     | 'sidebar-menu-items'
     | 'sidebar-start-page'
-    // Category group ids Guide's Track mode follows, as a JSON array
+    // Category group ids each of Guide's Track sections follows, as JSON
+    // arrays: flexible spending, fixed spending, and savings
     | 'guide.trackedGroups'
+    | 'guide.fixedGroups'
+    | 'guide.savingsGroups'
     | 'sync-transfer-date'
     // Number of minutes between automatic bank syncs. '0' (or unset) disables
     // automatic syncing.
