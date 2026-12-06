@@ -96,7 +96,7 @@ export function PlanNeedRow({
   ) : (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
       {offer}
-      {need.suggested > 0 && !isNarrow && (
+      {need.suggested > 0 && (
         <Button
           variant="bare"
           onPress={() => onSkip(true)}
@@ -145,7 +145,8 @@ export function PlanNeedRow({
           </Button>
         )}
       </View>
-      {!isNarrow &&
+      {/* Phones keep only the bills, each with its date */}
+      {(!isNarrow || need.reason.kind === 'bills') &&
         reasonText.map((line, index) => (
           <View
             key={index}
