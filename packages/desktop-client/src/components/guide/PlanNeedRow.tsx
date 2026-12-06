@@ -25,6 +25,8 @@ type PlanNeedRowProps = {
   onUseAmount: (amount: number) => void;
   /** Set the row aside for now, or bring it back */
   onSkip: (isSkipped: boolean) => void;
+  /** Take the row off a hand-picked list */
+  onRemove?: () => void;
   isNarrow: boolean;
 };
 
@@ -35,6 +37,7 @@ export function PlanNeedRow({
   onChange,
   onUseAmount,
   onSkip,
+  onRemove,
   isNarrow,
 }: PlanNeedRowProps) {
   const { t } = useTranslation();
@@ -123,9 +126,25 @@ export function PlanNeedRow({
 
   const label = (
     <View style={{ minWidth: 0, gap: 2, opacity: need.isSkipped ? 0.55 : 1 }}>
-      <Text style={{ fontSize: 14, fontWeight: 500, color: theme.pageText }}>
-        {need.name}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+        <Text style={{ fontSize: 14, fontWeight: 500, color: theme.pageText }}>
+          {need.name}
+        </Text>
+        {onRemove && (
+          <Button
+            variant="bare"
+            onPress={onRemove}
+            aria-label={t('Stop listing {{name}} here', { name: need.name })}
+            style={{
+              padding: '0 4px',
+              fontSize: 12,
+              color: theme.pageTextSubdued,
+            }}
+          >
+            <Trans>Remove</Trans>
+          </Button>
+        )}
+      </View>
       {reasonText.map((line, index) => (
         <View key={index} style={{ flexDirection: 'row', gap: 8, minWidth: 0 }}>
           {line.date && (

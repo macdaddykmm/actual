@@ -50,14 +50,18 @@ export type SyncedPrefs = Partial<
     | 'guide.trackedGroups'
     | 'guide.fixedGroups'
     | 'guide.savingsGroups'
-    // Track view options, 'true' or 'false' (unset means on): whether the
-    // "today" tag can slide ahead into projections, and whether each
-    // section shows its legend
+    // Track view options, 'true' or 'false': whether the "today" tag can
+    // slide ahead into projections (unset means on), and whether each
+    // section's legend is hidden (unset means shown)
     | 'guide.showProjections'
-    | 'guide.showLegends'
+    | 'guide.hideLegends'
     // Plan mode: whether savings suggestions take only this paycheck's share
     // of each fund's month ('true' or 'false'; unset means on)
     | 'guide.proportionalSavings'
+    // Plan mode's rest of the month: the categories listed there (a JSON array
+    // of ids; unset means none), and whether to list them all instead
+    | 'guide.restCategories'
+    | 'guide.showAllRest'
     | 'sync-transfer-date'
     // Number of minutes between automatic bank syncs. '0' (or unset) disables
     // automatic syncing.

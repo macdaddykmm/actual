@@ -67,14 +67,16 @@ export function TrackSettingsButton() {
         </View>
         <View style={{ gap: 2 }}>
           <LabeledCheckbox
-            id="guide-show-legends"
-            checked={showLegends}
+            id="guide-hide-legends"
+            checked={!showLegends}
             onChange={() => setShowLegends(!showLegends)}
           >
-            <Trans>Show legends</Trans>
+            <Trans>Hide legends</Trans>
           </LabeledCheckbox>
           <Text style={hint}>
-            <Trans>Explain the colors and marks above each section.</Trans>
+            <Trans>
+              Leave out the key to the colors and marks above each section.
+            </Trans>
           </Text>
         </View>
       </Popover>

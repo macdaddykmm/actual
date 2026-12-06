@@ -2,9 +2,12 @@ import React, { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { Button } from '@actual-app/components/button';
+import { AnimatedLoading } from '@actual-app/components/icons/AnimatedLoading';
+import { SvgArrowOutlineRight } from '@actual-app/components/icons/v1';
 import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
+import { Tooltip } from '@actual-app/components/tooltip';
 import { View } from '@actual-app/components/view';
 import { send } from '@actual-app/core/platform/client/connection';
 import type { GuideTrack } from '@actual-app/core/server/guide/track';
@@ -105,8 +108,7 @@ export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  flexWrap: isNarrow ? 'wrap' : 'nowrap',
-                  gap: isNarrow ? 8 : 16,
+                  gap: isNarrow ? 10 : 16,
                   padding: isNarrow ? '10px 14px' : '10px 20px',
                   borderTop:
                     index === 0 ? undefined : `1px solid ${theme.tableBorder}`,
@@ -140,6 +142,12 @@ export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
                         <Trans>Autopay</Trans>
                       </>
                     )}
+                    {!bill.canPost && (
+                      <>
+                        {' · '}
+                        <Trans>No account on the schedule</Trans>
+                      </>
+                    )}
                     {failedId === bill.scheduleId && (
                       <Text style={{ color: theme.errorText }}>
                         {' · '}
@@ -160,35 +168,26 @@ export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
                     <FinancialText>{money(bill.amount)}</FinancialText>
                   </PrivacyFilter>
                 </Text>
-                <View
-                  style={{
-                    width: isNarrow ? '100%' : 150,
-                    alignItems: isNarrow ? 'stretch' : 'flex-end',
-                    paddingLeft: isNarrow ? 56 : 0,
-                  }}
-                >
-                  {canEnter ? (
-                    <Button
-                      onPress={() => void enter(bill.scheduleId, bill.date)}
-                      isDisabled={postingId !== null}
-                      aria-label={t('Enter a transaction for {{name}}', {
-                        name: bill.name,
-                      })}
-                    >
-                      {postingId === bill.scheduleId ? (
-                        <Trans>Entering…</Trans>
-                      ) : (
-                        <Trans>Enter transaction</Trans>
-                      )}
-                    </Button>
-                  ) : (
-                    !bill.canPost && (
-                      <Text
-                        style={{ fontSize: 12, color: theme.pageTextSubdued }}
+                {/* A small forward arrow: record this one as paid */}
+                <View style={{ width: 28, alignItems: 'flex-end' }}>
+                  {canEnter && (
+                    <Tooltip content={t('Enter transaction')} placement="left">
+                      <Button
+                        variant="bare"
+                        onPress={() => void enter(bill.scheduleId, bill.date)}
+                        isDisabled={postingId !== null}
+                        aria-label={t('Enter a transaction for {{name}}', {
+                          name: bill.name,
+                        })}
+                        style={{ padding: 4, color: theme.pageTextLink }}
                       >
-                        <Trans>No account on the schedule</Trans>
-                      </Text>
-                    )
+                        {postingId === bill.scheduleId ? (
+                          <AnimatedLoading width={16} height={16} />
+                        ) : (
+                          <SvgArrowOutlineRight width={16} height={16} />
+                        )}
+                      </Button>
+                    </Tooltip>
                   )}
                 </View>
               </View>

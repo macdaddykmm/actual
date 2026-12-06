@@ -20,6 +20,10 @@ type PlanTierProps = {
   onChange: (key: string, value: string) => void;
   onUseAmount: (key: string, amount: number) => void;
   onSkip: (key: string, isSkipped: boolean) => void;
+  /** Take a row off the list, where the list is chosen by hand */
+  onRemove?: (need: PlanNeed) => void;
+  /** Said in place of the rows when there are none */
+  emptyText?: ReactNode;
   isNarrow: boolean;
 };
 
@@ -39,6 +43,8 @@ export function PlanTier({
   onChange,
   onUseAmount,
   onSkip,
+  onRemove,
+  emptyText,
   isNarrow,
 }: PlanTierProps) {
   return (
@@ -72,7 +78,7 @@ export function PlanTier({
           overflow: 'hidden',
         }}
       >
-        {!isNarrow && (
+        {!isNarrow && needs.length > 0 && (
           <View
             style={{
               display: 'grid',
@@ -106,9 +112,21 @@ export function PlanTier({
             onChange={value => onChange(need.key, value)}
             onUseAmount={amount => onUseAmount(need.key, amount)}
             onSkip={isSkipped => onSkip(need.key, isSkipped)}
+            onRemove={onRemove && (() => onRemove(need))}
             isNarrow={isNarrow}
           />
         ))}
+        {needs.length === 0 && emptyText && (
+          <Text
+            style={{
+              padding: isNarrow ? '12px 14px' : '14px 20px',
+              fontSize: 13,
+              color: theme.pageTextLight,
+            }}
+          >
+            {emptyText}
+          </Text>
+        )}
       </View>
     </View>
   );

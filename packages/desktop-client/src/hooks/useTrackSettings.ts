@@ -1,21 +1,21 @@
 import { useSyncedPref } from './useSyncedPref';
 
 /**
- * Options for Guide's whole Track view, both on unless turned off: looking
- * ahead into projections, and a legend on each section
+ * Options for Guide's whole Track view: looking ahead into projections (on
+ * unless turned off), and a legend on each section (shown unless hidden)
  */
 export function useTrackSettings() {
   const [showProjections, setShowProjections] = useSyncedPref(
     'guide.showProjections',
   );
-  const [showLegends, setShowLegends] = useSyncedPref('guide.showLegends');
+  const [hideLegends, setHideLegends] = useSyncedPref('guide.hideLegends');
 
   return {
     showProjections: showProjections !== 'false',
-    showLegends: showLegends !== 'false',
+    showLegends: hideLegends !== 'true',
     setShowProjections: (value: boolean) =>
       setShowProjections(value ? 'true' : 'false'),
     setShowLegends: (value: boolean) =>
-      setShowLegends(value ? 'true' : 'false'),
+      setHideLegends(value ? 'false' : 'true'),
   };
 }

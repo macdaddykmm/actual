@@ -11,6 +11,7 @@ import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
 import { useLocale } from '#hooks/useLocale';
 import { useLocalPref } from '#hooks/useLocalPref';
+import { useNavigate } from '#hooks/useNavigate';
 
 import { GlanceFigureRow } from './GlanceFigureRow';
 import type { GlanceFigureItem } from './GlanceFigureRow';
@@ -29,6 +30,7 @@ export function IncomeSummary({ income, isNarrow }: IncomeSummaryProps) {
   const locale = useLocale();
   const money = useGuideMoney();
   const [, setMode] = useLocalPref('guide.mode');
+  const navigate = useNavigate();
 
   const received = money(income.received);
   const toBudget = Math.max(0, income.toBudget);
@@ -105,12 +107,24 @@ export function IncomeSummary({ income, isNarrow }: IncomeSummaryProps) {
       label: <Trans>Spending not categorized</Trans>,
       value: income.uncategorized,
       color: theme.warningText,
-      note:
-        count === 1 ? (
-          <Trans>1 transaction</Trans>
-        ) : (
-          <Trans>{{ count } as TransObjectLiteral} transactions</Trans>
-        ),
+      // Straight to the list that needs sorting
+      note: (
+        <Button
+          variant="bare"
+          onPress={() => void navigate('/categories/uncategorized')}
+          style={{
+            padding: 0,
+            fontSize: 'inherit',
+            color: theme.pageTextLink,
+          }}
+        >
+          {count === 1 ? (
+            <Trans>Fix 1 transaction →</Trans>
+          ) : (
+            <Trans>Fix {{ count } as TransObjectLiteral} transactions →</Trans>
+          )}
+        </Button>
+      ),
     });
   }
 

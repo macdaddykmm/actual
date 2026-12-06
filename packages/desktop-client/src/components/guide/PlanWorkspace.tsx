@@ -25,6 +25,7 @@ import { getPlanNeeds, PLAN_TIER_ORDER, planGap } from './planning';
 import type { PlanTierId } from './planning';
 import { PlanTier } from './PlanTier';
 import { ProportionalToggle } from './ProportionalToggle';
+import { RestCategoryPicker } from './RestCategoryPicker';
 import { TrackMessage } from './TrackMessage';
 import { UnmatchedPayments } from './UnmatchedPayments';
 import { usePaymentText } from './usePaymentText';
@@ -82,7 +83,7 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
       : null;
   const sharePercent = Math.round((savingsShare ?? 1) * 100);
 
-  const needs = getPlanNeeds({
+  const allNeeds = getPlanNeeds({
     groups: track.groups,
     sections: { flexible, savings },
     available: track.income.toBudget,
@@ -92,6 +93,24 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
     skipped,
     savingsShare,
   });
+
+  // The rest of the month lists only the envelopes picked for it, unless
+  // all are shown; the rest come last, so hiding them moves no suggestions
+  const [restPref, setRestPref] = useSyncedPref('guide.restCategories');
+  const [showAllRestPref, setShowAllRestPref] =
+    useSyncedPref('guide.showAllRest');
+  const showAllRest = showAllRestPref === 'true';
+  const restCategories = parseIds(restPref);
+  const restNeeds = allNeeds.filter(need => need.tier === 'rest');
+  const isListed = (categoryId: string) =>
+    showAllRest || restCategories.includes(categoryId);
+  const needs = allNeeds.filter(
+    need => need.tier !== 'rest' || isListed(need.categoryId),
+  );
+  const unlistedRest = restNeeds
+    .filter(need => !isListed(need.categoryId))
+    .map(need => ({ id: need.categoryId, name: need.name }));
+  const setRestCategories = (ids: string[]) => setRestPref(JSON.stringify(ids));
 
   const amountOf = (key: string) => currencyToInteger(values[key] ?? '') ?? 0;
   const entered = needs.reduce((total, need) => total + amountOf(need.key), 0);
@@ -241,27 +260,67 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
           />
         </View>
       )}
-      {needs.length === 0 ? (
+      {allNeeds.length === 0 ? (
         <TrackMessage>
           <Trans>Every envelope holds what this month's plan asks of it.</Trans>
         </TrackMessage>
       ) : (
         PLAN_TIER_ORDER.map(tier => {
           const tierNeeds = needs.filter(need => need.tier === tier);
-          if (tierNeeds.length === 0) return null;
+          const isRest = tier === 'rest';
+          if (tierNeeds.length === 0 && !(isRest && restNeeds.length > 0)) {
+            return null;
+          }
           return (
             <PlanTier
               key={tier}
               title={tiers[tier].title}
               subtitle={tiers[tier].subtitle}
               aside={
-                tier === 'savings' && (
+                tier === 'savings' ? (
                   <ProportionalToggle
                     isOn={!isProportional}
                     onToggle={isOn =>
                       setProportionalPref(isOn ? 'false' : 'true')
                     }
                   />
+                ) : (
+                  isRest && (
+                    <RestCategoryPicker
+                      hidden={unlistedRest}
+                      showAll={showAllRest}
+                      onShowAll={isOn =>
+                        setShowAllRestPref(isOn ? 'true' : 'false')
+                      }
+                      onAdd={id => setRestCategories([...restCategories, id])}
+                      isNarrow={isNarrow}
+                    />
+                  )
+                )
+              }
+              onRemove={
+                isRest && !showAllRest
+                  ? need => {
+                      setRestCategories(
+                        restCategories.filter(id => id !== need.categoryId),
+                      );
+                      // What was typed for it goes with it
+                      setValues(current =>
+                        Object.fromEntries(
+                          Object.entries(current).filter(
+                            ([k]) => k !== need.key,
+                          ),
+                        ),
+                      );
+                    }
+                  : undefined
+              }
+              emptyText={
+                isRest && (
+                  <Trans>
+                    No categories listed. Add the ones you want to plan here, or
+                    show all.
+                  </Trans>
                 )
               }
               needs={tierNeeds}
@@ -301,4 +360,17 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
       )}
     </View>
   );
+}
+
+/** A saved list of ids, read leniently: anything unreadable is no list */
+function parseIds(value: string | undefined): string[] {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((id): id is string => typeof id === 'string')
+      : [];
+  } catch {
+    return [];
+  }
 }
