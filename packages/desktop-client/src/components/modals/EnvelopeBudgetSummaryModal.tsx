@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
 import { styles } from '@actual-app/components/styles';
-import { theme } from '@actual-app/components/theme';
 import { spacing } from '@actual-app/components/tokens';
 import { View } from '@actual-app/components/view';
 import {
@@ -14,13 +13,11 @@ import type { CategoryEntity } from '@actual-app/core/types/models/category';
 import { ToBudgetAmount } from '#components/budget/envelope/budgetsummary/ToBudgetAmount';
 import { TotalsList } from '#components/budget/envelope/budgetsummary/TotalsList';
 import { useEnvelopeSheetValue } from '#components/budget/envelope/EnvelopeBudgetComponents';
-import { MonthPlanBreakdown } from '#components/budget/MonthPlanBreakdown';
 import { ToBudgetSheetActions } from '#components/mobile/budget/ToBudgetSheetActions';
 import { MobileSheet } from '#components/mobile/MobileSheet';
 import { useCategoriesById } from '#hooks/useCategories';
 import { useFormat } from '#hooks/useFormat';
 import { useLocale } from '#hooks/useLocale';
-import { useMonthPlan } from '#hooks/useMonthPlan';
 import { SheetNameProvider } from '#hooks/useSheetName';
 import { useUndo } from '#hooks/useUndo';
 import { collapseModals, pushModal } from '#modals/modalsSlice';
@@ -41,7 +38,6 @@ export function EnvelopeBudgetSummaryModal({
   const format = useFormat();
   const locale = useLocale();
   const dispatch = useDispatch();
-  const plan = useMonthPlan(month);
   const prevMonthName = formatMonth(prevMonth(month), 'MMM', locale);
   const sheetValue =
     useEnvelopeSheetValue({
@@ -150,17 +146,6 @@ export function EnvelopeBudgetSummaryModal({
               isTotalsListTooltipDisabled
             />
           </View>
-          {plan && (
-            <MonthPlanBreakdown
-              plan={plan}
-              style={{
-                ...styles.mediumText,
-                margin: `0 ${spacing.lg}px ${spacing.lg}px`,
-                paddingTop: spacing.lg,
-                borderTop: `1px solid ${theme.tableBorder}`,
-              }}
-            />
-          )}
           <ToBudgetSheetActions
             month={month}
             onTransfer={openTransferAvailableModal}

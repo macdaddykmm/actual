@@ -17,7 +17,6 @@ import * as monthUtils from '@actual-app/core/shared/months';
 import { css } from '@emotion/css';
 
 import { BalanceWithCarryover } from '#components/budget/BalanceWithCarryover';
-import { PlanHint } from '#components/budget/PlanHint';
 import { makeAmountGrey } from '#components/budget/util';
 import { NotesButton } from '#components/NotesButton';
 import { CellValue, CellValueText } from '#components/spreadsheet/CellValue';
@@ -25,11 +24,6 @@ import { Field, Row, SheetCell } from '#components/table';
 import type { SheetCellProps } from '#components/table';
 import { useCategoryScheduleGoalTemplateIndicator } from '#hooks/useCategoryScheduleGoalTemplateIndicator';
 import { useFormat } from '#hooks/useFormat';
-import {
-  getCategoryPlan,
-  getGroupPlan,
-  useMonthPlan,
-} from '#hooks/useMonthPlan';
 import { useNavigate } from '#hooks/useNavigate';
 import { useSheetName } from '#hooks/useSheetName';
 import { useSheetValue } from '#hooks/useSheetValue';
@@ -72,17 +66,6 @@ const headerLabelStyle: CSSProperties = {
   flex: 1,
   padding: '0 5px',
   textAlign: 'right',
-};
-
-// Sits to the left of a budgeted amount, in line with the row's borders
-const planHintCellStyle: CSSProperties = {
-  justifyContent: 'center',
-  paddingLeft: 5,
-  flexShrink: 1,
-  minWidth: 0,
-  borderTopWidth: 1,
-  borderBottomWidth: 1,
-  borderColor: theme.tableBorder,
 };
 
 const cellStyle: CSSProperties = {
@@ -160,11 +143,6 @@ export const ExpenseGroupMonth = memo(function ExpenseGroupMonth({
   group,
 }: CategoryGroupMonthProps) {
   const { id } = group;
-  const plan = useMonthPlan(month);
-  const planProgress = getGroupPlan(
-    plan,
-    (group.categories ?? []).map(category => category.id),
-  );
 
   return (
     <View
@@ -176,11 +154,6 @@ export const ExpenseGroupMonth = memo(function ExpenseGroupMonth({
           : theme.budgetHeaderOtherMonth,
       }}
     >
-      {planProgress && (
-        <View style={planHintCellStyle}>
-          <PlanHint progress={planProgress} />
-        </View>
-      )}
       <EnvelopeSheetCell
         name="budgeted"
         width="flex"
@@ -285,9 +258,6 @@ export const ExpenseCategoryMonth = memo(function ExpenseCategoryMonth({
 
   const showScheduleIndicator = schedule && scheduleStatus;
 
-  const plan = useMonthPlan(month);
-  const planProgress = getCategoryPlan(plan, category.id);
-
   return (
     <View
       style={{
@@ -344,19 +314,10 @@ export const ExpenseCategoryMonth = memo(function ExpenseCategoryMonth({
               />
             </View>
             <View
-              // With a plan amount showing, the amount is the menu button, so
-              // it stays visible instead of expanding on hover
-              className={
-                planProgress
-                  ? budgetMenuOpen
-                    ? 'force-visible'
-                    : undefined
-                  : `hover-expand ${budgetMenuOpen ? 'force-visible' : ''}`
-              }
+              className={`hover-expand ${budgetMenuOpen ? 'force-visible' : ''}`}
               style={{
                 flexDirection: 'row',
                 flexShrink: 1,
-                minWidth: 0,
                 paddingLeft: 3,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -367,30 +328,18 @@ export const ExpenseCategoryMonth = memo(function ExpenseCategoryMonth({
             >
               <Button
                 variant="bare"
-                aria-label={t('Budget menu for {{categoryName}}', {
-                  categoryName: category.name,
-                })}
                 onPress={() => {
                   resetBudgetPosition(2, -4);
                   setBudgetMenuOpen(true);
                 }}
                 style={{
                   padding: 3,
-                  ...(planProgress && {
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 2,
-                    minWidth: 0,
-                    padding: '2px 4px',
-                  }),
                 }}
               >
-                {planProgress && <PlanHint progress={planProgress} />}
                 <SvgCheveronDown
-                  width={planProgress ? 10 : 14}
-                  height={planProgress ? 10 : 14}
+                  width={14}
+                  height={14}
                   className="hover-visible"
-                  style={{ flexShrink: 0 }}
                 />
               </Button>
               <Popover

@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import type { ComponentPropsWithoutRef } from 'react';
 import { GridListItem } from 'react-aria-components';
-import { useTranslation } from 'react-i18next';
 
 import { Button } from '@actual-app/components/button';
 import { Card } from '@actual-app/components/card';
@@ -20,20 +19,14 @@ import type {
 import { css } from '@emotion/css';
 import { AutoTextSize } from 'auto-text-size';
 
-import { PlanHint } from '#components/budget/PlanHint';
 import { PrivacyFilter } from '#components/PrivacyFilter';
 import { CellValue } from '#components/spreadsheet/CellValue';
 import { useFormat } from '#hooks/useFormat';
-import { getGroupPlan, useMonthPlan } from '#hooks/useMonthPlan';
 import { useSyncedPref } from '#hooks/useSyncedPref';
 import { envelopeBudget, trackingBudget } from '#spreadsheet/bindings';
 
 import { getColumnWidth, ROW_HEIGHT } from './BudgetTable';
 import { ExpenseCategoryList } from './ExpenseCategoryList';
-import {
-  groupEditButtonStyle,
-  groupToggleButtonStyle,
-} from './groupHeaderStyles';
 
 type ExpenseGroupListItemProps = ComponentPropsWithoutRef<
   typeof GridListItem<CategoryGroupEntity>
@@ -169,7 +162,6 @@ export function ExpenseGroupHeader({
       />
       <ExpenseGroupCells
         group={categoryGroup}
-        month={month}
         show3Columns={show3Columns}
         showBudgetedColumn={showBudgetedColumn}
       />
@@ -192,7 +184,6 @@ function ExpenseGroupName({
   onToggleCollapse,
   show3Columns,
 }: ExpenseGroupNameProps) {
-  const { t } = useTranslation();
   const sidebarColumnWidth = getColumnWidth({
     show3Columns,
     isSidebar: true,
@@ -218,12 +209,16 @@ function ExpenseGroupName({
           overflow: 'hidden',
         }}
       />
-      {/* The arrow and the name together expand or collapse the group, so
-          the whole name is an easy touch target. */}
       <Button
         variant="bare"
-        aria-expanded={!isCollapsed(group.id)}
-        className={css(groupToggleButtonStyle)}
+        className={css({
+          flexShrink: 0,
+          color: theme.pageTextSubdued,
+          '&[data-pressed]': {
+            backgroundColor: 'transparent',
+          },
+          marginLeft: -5,
+        })}
         onPress={() => onToggleCollapse(group.id)}
       >
         <SvgExpandArrow
@@ -231,37 +226,43 @@ function ExpenseGroupName({
           height={8}
           style={{
             flexShrink: 0,
-            color: theme.pageTextSubdued,
             transition: 'transform .1s',
             transform: isCollapsed(group.id) ? 'rotate(-90deg)' : '',
           }}
         />
-        <Text
-          style={{
-            ...styles.lineClamp(2),
-            minWidth: 0,
-            textAlign: 'left',
-            ...styles.smallText,
-            fontWeight: '500',
-          }}
-          data-testid="category-group-name"
-        >
-          {group.name}
-        </Text>
       </Button>
       <Button
         variant="bare"
-        aria-label={t('Edit {{categoryGroupName}} category group', {
-          categoryGroupName: group.name,
-        })}
-        className={css(groupEditButtonStyle)}
+        style={{
+          maxWidth: sidebarColumnWidth,
+        }}
         onPress={() => onEditCategoryGroup(group.id)}
       >
-        <SvgCheveronRight
-          style={{ flexShrink: 0, color: theme.tableTextSubdued }}
-          width={14}
-          height={14}
-        />
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'flex-start',
+          }}
+        >
+          <Text
+            style={{
+              ...styles.lineClamp(2),
+              width: sidebarColumnWidth,
+              textAlign: 'left',
+              ...styles.smallText,
+              fontWeight: '500',
+            }}
+            data-testid="category-group-name"
+          >
+            {group.name}
+          </Text>
+          <SvgCheveronRight
+            style={{ flexShrink: 0, color: theme.tableTextSubdued }}
+            width={14}
+            height={14}
+          />
+        </View>
       </Button>
     </View>
   );
@@ -269,24 +270,17 @@ function ExpenseGroupName({
 
 type ExpenseGroupCellsProps = {
   group: CategoryGroupEntity;
-  month: string;
   show3Columns: boolean;
   showBudgetedColumn: boolean;
 };
 
 function ExpenseGroupCells({
   group,
-  month,
   show3Columns,
   showBudgetedColumn,
 }: ExpenseGroupCellsProps) {
   const [budgetType = 'envelope'] = useSyncedPref('budgetType');
   const format = useFormat();
-  const plan = useMonthPlan(month);
-  const planProgress = getGroupPlan(
-    plan,
-    (group.categories ?? []).map(category => category.id),
-  );
 
   const columnWidth = getColumnWidth({ show3Columns });
 
@@ -349,15 +343,6 @@ function ExpenseGroupCells({
             </View>
           )}
         </CellValue>
-        <PlanHint
-          progress={planProgress}
-          compact
-          style={{
-            alignSelf: 'flex-end',
-            maxWidth: columnWidth,
-            marginTop: 1,
-          }}
-        />
       </View>
       <View
         style={{

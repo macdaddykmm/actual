@@ -21,7 +21,6 @@ import { SheetNameProvider } from '#hooks/useSheetName';
 import { useUndo } from '#hooks/useUndo';
 
 import { BudgetMonthMenu } from './BudgetMonthMenu';
-import { PlanStatusButton } from './PlanStatusButton';
 import { ToBudget } from './ToBudget';
 import { TotalsList } from './TotalsList';
 
@@ -265,7 +264,6 @@ export const BudgetSummary = memo(({ month }: BudgetSummaryProps) => {
               onBudgetAction={onBudgetAction}
               isCollapsed
             />
-            <PlanStatusButton month={month} />
           </View>
         ) : (
           <>
@@ -286,7 +284,6 @@ export const BudgetSummary = memo(({ month }: BudgetSummaryProps) => {
                 month={month}
                 onBudgetAction={onBudgetAction}
               />
-              <PlanStatusButton month={month} style={{ marginTop: 4 }} />
             </View>
           </>
         )}

@@ -18,7 +18,6 @@ import * as cleanupGroupActions from './cleanup-groups';
 import * as cleanupActions from './cleanup-template';
 import { storeNoteCleanups } from './cleanup-template-notes';
 import * as goalActions from './goal-template';
-import { getMonthPlan } from './month-plan';
 import { sortCategories } from './sort-categories';
 import * as goalNoteActions from './template-notes';
 
@@ -64,7 +63,6 @@ export type BudgetHandlers = {
   'budget/get-category-automations': typeof goalActions.getTemplatesForCategory;
   'budget/set-category-automations': typeof goalActions.storeTemplates;
   'budget/dry-run-category-template': typeof goalActions.dryRunCategoryTemplate;
-  'budget/get-month-plan': typeof getMonthPlan;
   'budget/store-note-templates': typeof goalNoteActions.storeNoteTemplates;
   'budget/store-note-cleanups': typeof storeNoteCleanups;
   'budget/render-note-templates': typeof goalNoteActions.unparse;
@@ -172,7 +170,6 @@ app.method(
   'budget/dry-run-category-template',
   goalActions.dryRunCategoryTemplate,
 );
-app.method('budget/get-month-plan', getMonthPlan);
 app.method(
   'budget/store-note-templates',
   mutator(goalNoteActions.storeNoteTemplates),

@@ -121,8 +121,6 @@ export type LocalPrefs = Partial<{
   'budget.collapsed': string[];
   'budget.summaryCollapsed': boolean;
   'budget.showHiddenCategories': boolean;
-  /** Show what the budget templates plan for each month, before it's funded */
-  'budget.showPlan': boolean;
   'budget.startMonth': string;
   /** Whether Guide opens in Plan or Track mode */
   'guide.mode': 'plan' | 'track' | 'review';
