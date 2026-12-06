@@ -61,8 +61,8 @@ export function TrackView({ isNarrow }: TrackViewProps) {
     content = (
       <TrackMessage>
         <Trans>
-          Guide couldn't load this month. Try again after the budget finishes
-          syncing.
+          Finance Hub couldn't load this month. Try again after the budget
+          finishes syncing.
         </Trans>
       </TrackMessage>
     );
@@ -72,11 +72,11 @@ export function TrackView({ isNarrow }: TrackViewProps) {
     const { track } = state;
     content = (
       <>
+        <IncomeGlance track={track} progress={progress} isNarrow={isNarrow} />
         {/* Older backends (a page loaded before an update) have no payments */}
         {track.unmatchedPayments && (
           <UpcomingBills track={track} isNarrow={isNarrow} />
         )}
-        <IncomeGlance track={track} progress={progress} isNarrow={isNarrow} />
         <FlexibleGlance
           track={track}
           progress={shownProgress}

@@ -10,8 +10,8 @@ import {
 describe('parseSidebarMenuItems', () => {
   it('returns the defaults when nothing is saved', () => {
     expect(parseSidebarMenuItems(undefined)).toEqual([
-      { id: 'budget', hidden: false },
       { id: 'guide', hidden: false },
+      { id: 'budget', hidden: false },
       { id: 'reports', hidden: false },
       { id: 'schedules', hidden: false },
       { id: 'payees', hidden: true },
@@ -88,8 +88,8 @@ describe('parseSidebarMenuItems', () => {
     );
 
     expect(items.filter(item => !item.hidden)).toEqual([
-      { id: 'budget', hidden: false },
       { id: 'guide', hidden: false },
+      { id: 'budget', hidden: false },
       { id: 'reports', hidden: false },
     ]);
   });

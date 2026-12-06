@@ -50,8 +50,8 @@ describe('getCategoryOnDay', () => {
   it('projects paychecks, scheduled payments and an even pace ahead', () => {
     const bill = { ...category.payments[0], date: '2026-12-10', isPaid: false };
     const projections = [
-      { date: '2026-12-08', budgeted: { groceries: 80000 } },
-      { date: '2026-12-22', budgeted: { groceries: 90000 } },
+      { date: '2026-12-08', extra: 0, budgeted: { groceries: 80000 } },
+      { date: '2026-12-22', extra: 0, budgeted: { groceries: 90000 } },
     ];
     const ahead = getCategoryOnDay(
       { ...category, payments: [bill] },

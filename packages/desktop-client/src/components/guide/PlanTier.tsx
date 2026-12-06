@@ -13,6 +13,8 @@ import { PLAN_ROW_COLUMNS } from './planning';
 type PlanTierProps = {
   title: ReactNode;
   subtitle: ReactNode;
+  /** Controls at the right of the title */
+  aside?: ReactNode;
   needs: PlanNeed[];
   values: Record<string, string>;
   onChange: (key: string, value: string) => void;
@@ -31,6 +33,7 @@ const columnText = {
 export function PlanTier({
   title,
   subtitle,
+  aside,
   needs,
   values,
   onChange,
@@ -40,13 +43,26 @@ export function PlanTier({
 }: PlanTierProps) {
   return (
     <View style={{ gap: 8, flexShrink: 0 }}>
-      <View style={{ gap: 2 }}>
-        <Text style={{ fontSize: 16, fontWeight: 600, color: theme.pageText }}>
-          {title}
-        </Text>
-        <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
-          {subtitle}
-        </Text>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'flex-end',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 8,
+        }}
+      >
+        <View style={{ gap: 2, minWidth: 0 }}>
+          <Text
+            style={{ fontSize: 16, fontWeight: 600, color: theme.pageText }}
+          >
+            {title}
+          </Text>
+          <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
+            {subtitle}
+          </Text>
+        </View>
+        {aside}
       </View>
       <View
         style={{

@@ -73,6 +73,8 @@ export type GuideIncome = {
 
 export type GuideProjection = {
   date: string;
+  /** The expected income counted by this day, on top of what's on hand */
+  extra: number;
   budgeted: Record<CategoryEntity['id'], number>;
 };
 
@@ -105,9 +107,17 @@ export type GuideTrack = {
  */
 export async function getGuideTrack({
   month,
+  detail = 'track',
 }: {
   month: string;
+  /**
+   * 'plan' leaves out what only the Track view draws (projections, money
+   * coming next paycheck, and spending and funding day by day), which is
+   * most of the work
+   */
+  detail?: 'plan' | 'track';
 }): Promise<GuideTrack | null> {
+  const isTrack = detail === 'track';
   if (isTrackingBudget()) {
     return null;
   }
@@ -128,10 +138,14 @@ export async function getGuideTrack({
   const income = await getIncome(month, sheetName, stillToFund);
   const payments = await getMonthPayments(month);
   const incomeMoments = await getIncomeMoments(month);
-  const comingSoon = await getComingSoon(month, income.next);
-  const projections = await getProjections(month);
+  const projections = isTrack ? await getProjections(month) : [];
+  const comingSoon = isTrack
+    ? await getComingSoon(month, income.next, projections)
+    : {};
   const templates = await getCategoryTemplates();
-  const dailySpending = await getDailySpending(month);
+  const dailySpending = isTrack
+    ? await getDailySpending(month)
+    : new Map<CategoryEntity['id'], number[]>();
   const days = Number(monthUtils.lastDayOfMonth(month).slice(8));
 
   const result: GuideTrackGroup[] = [];
@@ -171,10 +185,15 @@ export async function getGuideTrack({
   }
 
   const allCategories = result.flatMap(group => group.categories);
-  const { byCategory: budgetedByDay, hasHistory } = await getBudgetedByDay(
-    month,
-    new Map(allCategories.map(c => [c.id, c.budgeted])),
-  );
+  const { byCategory: budgetedByDay, hasHistory } = isTrack
+    ? await getBudgetedByDay(
+        month,
+        new Map(allCategories.map(c => [c.id, c.budgeted])),
+      )
+    : {
+        byCategory: new Map<CategoryEntity['id'], number[]>(),
+        hasHistory: false,
+      };
   for (const category of allCategories) {
     // Carryover from last month stays as it is; only this month's budget moves
     const carried = category.funded - category.budgeted;
@@ -202,9 +221,20 @@ export async function getGuideTrack({
 async function getComingSoon(
   month: string,
   next: MonthPlanIncome | null,
+  projections: GuideProjection[],
 ): Promise<Record<CategoryEntity['id'], number>> {
   const extra =
     next && monthUtils.monthFromDate(next.date) === month ? next.amount : 0;
+  // The first projection is usually this very dry run: reuse it
+  const first = projections[0];
+  if (
+    extra > 0 &&
+    first &&
+    first.date === next?.date &&
+    first.extra === extra
+  ) {
+    return first.budgeted;
+  }
   const { allocated, errors } = await dryRunTemplatesWithFunds(month, extra);
   return errors.length > 0 ? {} : allocated;
 }
@@ -229,7 +259,7 @@ async function getProjections(month: string): Promise<GuideProjection[]> {
     extra += amount;
     const { allocated, errors } = await dryRunTemplatesWithFunds(month, extra);
     if (errors.length > 0) break;
-    projections.push({ date, budgeted: allocated });
+    projections.push({ date, extra, budgeted: allocated });
   }
   return projections;
 }

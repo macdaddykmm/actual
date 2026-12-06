@@ -8,7 +8,7 @@ import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import {
   SvgAdd,
   SvgCog,
-  SvgDirections,
+  SvgDashboard,
   SvgPiggyBank,
   SvgReports,
   SvgWallet,
@@ -92,22 +92,22 @@ export function MobileNavTabs() {
   );
 
   const navTabs = [
+    ...(isGuideEnabled
+      ? [
+          {
+            name: t('Finance Hub'),
+            path: '/guide',
+            style: navTabStyle,
+            Icon: SvgDashboard,
+          },
+        ]
+      : []),
     {
       name: t('Budget'),
       path: '/budget',
       style: navTabStyle,
       Icon: SvgWallet,
     },
-    ...(isGuideEnabled
-      ? [
-          {
-            name: t('Guide'),
-            path: '/guide',
-            style: navTabStyle,
-            Icon: SvgDirections,
-          },
-        ]
-      : []),
     {
       name: t('Transaction'),
       path: '/transactions/new',

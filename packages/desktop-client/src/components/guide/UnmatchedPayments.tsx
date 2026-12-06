@@ -77,7 +77,7 @@ export function UnmatchedPayments({
         </Text>
         <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
           <Trans>
-            Pick the category each one is paid from. Guide adds a schedule
+            Pick the category each one is paid from. Finance Hub adds a schedule
             template for it to that category, so it's planned and tracked there.
           </Trans>
         </Text>

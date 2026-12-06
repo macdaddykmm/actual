@@ -82,6 +82,11 @@ export type PlanInput = {
   month: string;
   /** Rows set aside for now, by key */
   skipped?: string[];
+  /**
+   * The part of each fund's month to ask for now, from 0 to 1: the money on
+   * hand as a share of the month's income. Unset asks for the whole month.
+   */
+  savingsShare?: number | null;
 };
 
 /**
@@ -98,6 +103,7 @@ export function getPlanNeeds({
   nextIncomeDate,
   month,
   skipped = [],
+  savingsShare = null,
 }: PlanInput): PlanNeed[] {
   const daysInMonth = Number(monthUtils.lastDayOfMonth(month).slice(8));
   const monthEnd = monthUtils.lastDayOfMonth(month);
@@ -181,7 +187,12 @@ export function getPlanNeeds({
       }
 
       if (isSavings) {
-        add('savings', category, planLeft, {
+        // Only this paycheck's share of the month, never past what's left
+        const ask =
+          savingsShare === null
+            ? planLeft
+            : Math.min(planLeft, Math.round(plan * savingsShare));
+        add('savings', category, ask, {
           kind: 'savings',
           goal: category.goals[0] ?? null,
         });

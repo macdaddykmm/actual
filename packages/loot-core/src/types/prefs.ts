@@ -55,6 +55,9 @@ export type SyncedPrefs = Partial<
     // section shows its legend
     | 'guide.showProjections'
     | 'guide.showLegends'
+    // Plan mode: whether savings suggestions take only this paycheck's share
+    // of each fund's month ('true' or 'false'; unset means on)
+    | 'guide.proportionalSavings'
     | 'sync-transfer-date'
     // Number of minutes between automatic bank syncs. '0' (or unset) disables
     // automatic syncing.
@@ -118,7 +121,7 @@ export type LocalPrefs = Partial<{
   'budget.showPlan': boolean;
   'budget.startMonth': string;
   /** Whether Guide opens in Plan or Track mode */
-  'guide.mode': 'plan' | 'track';
+  'guide.mode': 'plan' | 'track' | 'review';
   'flags.updateNotificationShownForVersion': string;
   'tour.introSeen': boolean;
   'schedules.showCompleted': boolean;

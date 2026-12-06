@@ -14,6 +14,8 @@ import {
 } from '@actual-app/core/shared/util';
 import type { TransObjectLiteral } from '@actual-app/core/types/util';
 
+import { useSyncedPref } from '#hooks/useSyncedPref';
+
 import { GlancePlaceholder } from './GlancePlaceholder';
 import { MoneyToPlan } from './MoneyToPlan';
 import { PlanCheckBack } from './PlanCheckBack';
@@ -22,6 +24,7 @@ import { takePlanSection } from './planFocus';
 import { getPlanNeeds, PLAN_TIER_ORDER, planGap } from './planning';
 import type { PlanTierId } from './planning';
 import { PlanTier } from './PlanTier';
+import { ProportionalToggle } from './ProportionalToggle';
 import { TrackMessage } from './TrackMessage';
 import { UnmatchedPayments } from './UnmatchedPayments';
 import { usePaymentText } from './usePaymentText';
@@ -63,6 +66,22 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
     next && monthUtils.monthFromDate(next.date) === track.month
       ? next.date
       : null;
+  // Savings ask for this paycheck's share of the month: what's on hand as a
+  // part of all the month's income, received and still expected
+  const [proportionalPref, setProportionalPref] = useSyncedPref(
+    'guide.proportionalSavings',
+  );
+  const isProportional = proportionalPref !== 'false';
+  const monthIncome = (track.incomeMoments ?? []).reduce(
+    (total, moment) => total + moment.amount,
+    0,
+  );
+  const savingsShare =
+    isProportional && monthIncome > 0
+      ? Math.min(1, Math.max(0, track.income.toBudget) / monthIncome)
+      : null;
+  const sharePercent = Math.round((savingsShare ?? 1) * 100);
+
   const needs = getPlanNeeds({
     groups: track.groups,
     sections: { flexible, savings },
@@ -71,6 +90,7 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
     nextIncomeDate,
     month: track.month,
     skipped,
+    savingsShare,
   });
 
   const amountOf = (key: string) => currencyToInteger(values[key] ?? '') ?? 0;
@@ -141,7 +161,15 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
     },
     savings: {
       title: <Trans>Savings this month</Trans>,
-      subtitle: <Trans>This month's share toward your funds</Trans>,
+      subtitle:
+        savingsShare === null ? (
+          <Trans>This month's share toward your funds</Trans>
+        ) : (
+          <Trans>
+            This paycheck's part of each fund's month: what you have is{' '}
+            {{ sharePercent } as TransObjectLiteral}% of the month's income
+          </Trans>
+        ),
     },
     rest: {
       title: <Trans>The rest of the month</Trans>,
@@ -226,6 +254,16 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
               key={tier}
               title={tiers[tier].title}
               subtitle={tiers[tier].subtitle}
+              aside={
+                tier === 'savings' && (
+                  <ProportionalToggle
+                    isOn={!isProportional}
+                    onToggle={isOn =>
+                      setProportionalPref(isOn ? 'false' : 'true')
+                    }
+                  />
+                )
+              }
               needs={tierNeeds}
               values={values}
               onChange={(key, value) =>

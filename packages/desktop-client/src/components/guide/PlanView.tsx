@@ -19,7 +19,7 @@ type PlanViewProps = {
  */
 export function PlanView({ isNarrow }: PlanViewProps) {
   const month = monthUtils.currentMonth();
-  const state = useGuideTrack(month);
+  const state = useGuideTrack(month, 'plan');
 
   if (state.status === 'unavailable') {
     return (
@@ -35,8 +35,8 @@ export function PlanView({ isNarrow }: PlanViewProps) {
     return (
       <TrackMessage>
         <Trans>
-          Guide couldn't load this month. Try again after the budget finishes
-          syncing.
+          Finance Hub couldn't load this month. Try again after the budget
+          finishes syncing.
         </Trans>
       </TrackMessage>
     );

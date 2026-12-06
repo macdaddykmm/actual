@@ -6,7 +6,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { theme } from '@actual-app/components/theme';
 import { css } from '@emotion/css';
 
-export type GuideMode = 'plan' | 'track';
+export type GuideMode = 'plan' | 'track' | 'review';
 
 type GuideModeSwitchProps = {
   mode: GuideMode;
@@ -23,7 +23,7 @@ const buttonClassName = ({
 }) =>
   css({
     flex: 1,
-    minWidth: 76,
+    minWidth: 70,
     padding: '5px 14px',
     border: 0,
     borderRadius: 4,
@@ -43,7 +43,7 @@ const buttonClassName = ({
     },
   });
 
-/** Switches Guide between planning the month and tracking it */
+/** Switches Finance Hub between planning, tracking and reviewing the month */
 export function GuideModeSwitch({
   mode,
   onChange,
@@ -53,13 +53,15 @@ export function GuideModeSwitch({
 
   return (
     <ToggleButtonGroup
-      aria-label={t('Guide mode')}
+      aria-label={t('Finance Hub mode')}
       selectionMode="single"
       disallowEmptySelection
       selectedKeys={[mode]}
       onSelectionChange={keys => {
         const [next] = [...keys];
-        if (next === 'plan' || next === 'track') onChange(next);
+        if (next === 'plan' || next === 'track' || next === 'review') {
+          onChange(next);
+        }
       }}
       className={css({
         display: 'flex',
@@ -76,6 +78,9 @@ export function GuideModeSwitch({
       </ToggleButton>
       <ToggleButton id="track" className={buttonClassName}>
         <Trans>Track</Trans>
+      </ToggleButton>
+      <ToggleButton id="review" className={buttonClassName}>
+        <Trans>Review</Trans>
       </ToggleButton>
     </ToggleButtonGroup>
   );

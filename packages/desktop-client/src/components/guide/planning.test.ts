@@ -144,4 +144,30 @@ describe('getPlanNeeds', () => {
       ['savings-trip', 15000, false],
     ]);
   });
+
+  it("asks for only the paycheck's share of savings when proportional", () => {
+    const needs = getPlanNeeds({
+      ...base,
+      available: 100000,
+      savingsShare: 0.25,
+      groups: [
+        {
+          id: 'save',
+          categories: [
+            category({ id: 'trip', planned: 30000 }),
+            // Most of this month is already in: only what's left is asked
+            category({ id: 'car', planned: 40000, funded: 35000 }),
+          ],
+        },
+      ],
+    });
+    expect(
+      needs
+        .filter(n => n.tier === 'savings')
+        .map(n => [n.categoryId, n.amount]),
+    ).toEqual([
+      ['trip', 7500],
+      ['car', 5000],
+    ]);
+  });
 });

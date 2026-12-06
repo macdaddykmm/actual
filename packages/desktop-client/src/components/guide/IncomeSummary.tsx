@@ -1,6 +1,7 @@
 import React from 'react';
 import { Trans } from 'react-i18next';
 
+import { Button } from '@actual-app/components/button';
 import { theme } from '@actual-app/components/theme';
 import type { GuideIncome } from '@actual-app/core/server/guide/track';
 import * as monthUtils from '@actual-app/core/shared/months';
@@ -9,6 +10,7 @@ import type { TransObjectLiteral } from '@actual-app/core/types/util';
 import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
 import { useLocale } from '#hooks/useLocale';
+import { useLocalPref } from '#hooks/useLocalPref';
 
 import { GlanceFigureRow } from './GlanceFigureRow';
 import type { GlanceFigureItem } from './GlanceFigureRow';
@@ -26,6 +28,7 @@ type IncomeSummaryProps = {
 export function IncomeSummary({ income, isNarrow }: IncomeSummaryProps) {
   const locale = useLocale();
   const money = useGuideMoney();
+  const [, setMode] = useLocalPref('guide.mode');
 
   const received = money(income.received);
   const toBudget = Math.max(0, income.toBudget);
@@ -57,6 +60,20 @@ export function IncomeSummary({ income, isNarrow }: IncomeSummaryProps) {
           key: 'to-budget',
           label: <Trans>Ready to move to envelopes</Trans>,
           value: toBudget,
+          // Money waiting: one step to Plan mode to put it to work
+          note: toBudget > 0 && (
+            <Button
+              variant="bare"
+              onPress={() => setMode('plan')}
+              style={{
+                padding: 0,
+                fontSize: 'inherit',
+                color: theme.pageTextLink,
+              }}
+            >
+              <Trans>Plan it now →</Trans>
+            </Button>
+          ),
         },
     {
       key: 'waiting',

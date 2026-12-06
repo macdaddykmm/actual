@@ -11,10 +11,11 @@ import { useLocalPref } from '#hooks/useLocalPref';
 
 import { GuideModeSwitch } from './GuideModeSwitch';
 import { PlanView } from './PlanView';
+import { ReviewView } from './ReviewView';
 import { TrackSettingsButton } from './TrackSettingsButton';
 import { TrackView } from './TrackView';
 
-/** Guide: plan the month, then track it */
+/** Finance Hub (Guide in the code): plan the month, then track it */
 export function Guide() {
   const { t } = useTranslation();
   const { isNarrowWidth } = useResponsive();
@@ -36,7 +37,7 @@ export function Guide() {
     <Page
       header={
         isNarrowWidth ? (
-          <MobilePageHeader title={t('Guide')} />
+          <MobilePageHeader title={t('Finance Hub')} />
         ) : (
           <View
             style={{
@@ -47,7 +48,7 @@ export function Guide() {
               marginRight: 20,
             }}
           >
-            <PageHeader title={t('Guide')} />
+            <PageHeader title={t('Finance Hub')} />
             {modeSwitch}
           </View>
         )
@@ -58,11 +59,9 @@ export function Guide() {
           {modeSwitch}
         </View>
       )}
-      {mode === 'plan' ? (
-        <PlanView isNarrow={isNarrowWidth} />
-      ) : (
-        <TrackView isNarrow={isNarrowWidth} />
-      )}
+      {mode === 'plan' && <PlanView isNarrow={isNarrowWidth} />}
+      {mode === 'track' && <TrackView isNarrow={isNarrowWidth} />}
+      {mode === 'review' && <ReviewView isNarrow={isNarrowWidth} />}
     </Page>
   );
 }

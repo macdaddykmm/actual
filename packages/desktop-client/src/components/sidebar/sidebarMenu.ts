@@ -1,6 +1,6 @@
 export const SIDEBAR_MENU_ITEM_IDS = [
-  'budget',
   'guide',
+  'budget',
   'reports',
   'schedules',
   'payees',

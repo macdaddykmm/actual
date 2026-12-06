@@ -39,8 +39,7 @@ export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
 
   const { bills, until } = getUpcomingBills(track, monthUtils.currentDay());
   const untilDay = until ? day(until) : '';
-  // A schedule's transaction goes on its next due date, so only its soonest
-  // bill can be entered
+  // Bills are entered soonest first, so a later one waits for the one before
   const firstOfSchedule = new Set(
     bills
       .filter(
@@ -50,11 +49,11 @@ export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
       .map(bill => `${bill.scheduleId}-${bill.date}`),
   );
 
-  const enter = async (scheduleId: string) => {
+  const enter = async (scheduleId: string, date: string) => {
     setPostingId(scheduleId);
     setFailedId(null);
     try {
-      await send('schedule/post-transaction', { id: scheduleId });
+      await send('guide/enter-bill', { scheduleId, date });
       reloadGuideTrack();
     } catch {
       setFailedId(scheduleId);
@@ -170,7 +169,7 @@ export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
                 >
                   {canEnter ? (
                     <Button
-                      onPress={() => void enter(bill.scheduleId)}
+                      onPress={() => void enter(bill.scheduleId, bill.date)}
                       isDisabled={postingId !== null}
                       aria-label={t('Enter a transaction for {{name}}', {
                         name: bill.name,
