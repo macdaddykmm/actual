@@ -96,7 +96,7 @@ export function PlanNeedRow({
   ) : (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
       {offer}
-      {need.suggested > 0 && (
+      {need.suggested > 0 && !isNarrow && (
         <Button
           variant="bare"
           onPress={() => onSkip(true)}
@@ -145,27 +145,31 @@ export function PlanNeedRow({
           </Button>
         )}
       </View>
-      {reasonText.map((line, index) => (
-        <View key={index} style={{ flexDirection: 'row', gap: 8, minWidth: 0 }}>
-          {line.date && (
-            // A fixed column, so the names after it line up
-            <Text
-              style={{
-                fontSize: 12,
-                color: theme.pageTextLight,
-                width: 44,
-                flexShrink: 0,
-                ...styles.tnum,
-              }}
-            >
-              {line.date}
+      {!isNarrow &&
+        reasonText.map((line, index) => (
+          <View
+            key={index}
+            style={{ flexDirection: 'row', gap: 8, minWidth: 0 }}
+          >
+            {line.date && (
+              // A fixed column, so the names after it line up
+              <Text
+                style={{
+                  fontSize: 12,
+                  color: theme.pageTextLight,
+                  width: 44,
+                  flexShrink: 0,
+                  ...styles.tnum,
+                }}
+              >
+                {line.date}
+              </Text>
+            )}
+            <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
+              <PrivacyFilter>{line.text}</PrivacyFilter>
             </Text>
-          )}
-          <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
-            <PrivacyFilter>{line.text}</PrivacyFilter>
-          </Text>
-        </View>
-      ))}
+          </View>
+        ))}
     </View>
   );
 
@@ -222,17 +226,7 @@ export function PlanNeedRow({
           }}
         >
           {label}
-          <View style={{ alignItems: 'flex-end', gap: 2 }}>
-            {holds}
-            <Text style={{ fontSize: 11, color: theme.pageTextSubdued }}>
-              <PrivacyFilter>
-                {t('spent {{spent}} of {{plan}}', {
-                  spent: money(need.spent),
-                  plan: money(need.plan),
-                })}
-              </PrivacyFilter>
-            </Text>
-          </View>
+          {holds}
         </View>
         <View
           style={{

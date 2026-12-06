@@ -210,12 +210,14 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
         paddingBottom: isNarrow ? 120 : 40,
       }}
     >
-      <GlancePlaceholder title={<Trans>Monthly objectives</Trans>}>
-        <Trans>
-          A reminder of what you're working toward this month, kept at the top
-          of every plan.
-        </Trans>
-      </GlancePlaceholder>
+      {!isNarrow && (
+        <GlancePlaceholder title={<Trans>Monthly objectives</Trans>}>
+          <Trans>
+            A reminder of what you're working toward this month, kept at the top
+            of every plan.
+          </Trans>
+        </GlancePlaceholder>
+      )}
       {isAllPlanned ? (
         <PlanCheckBack track={track} />
       ) : (
@@ -248,7 +250,7 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
           <Trans>What's still needed below waits for the next income.</Trans>
         </Text>
       )}
-      {track.unmatchedPayments.length > 0 && (
+      {!isNarrow && track.unmatchedPayments.length > 0 && (
         <View
           ref={unplacedRef}
           // Clear of the pinned Ready to budget bar
@@ -268,7 +270,9 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
         PLAN_TIER_ORDER.map(tier => {
           const tierNeeds = needs.filter(need => need.tier === tier);
           const isRest = tier === 'rest';
-          if (tierNeeds.length === 0 && !(isRest && restNeeds.length > 0)) {
+          // Phones list only what's picked, with no empty-list prompt
+          const showsEmpty = isRest && restNeeds.length > 0 && !isNarrow;
+          if (tierNeeds.length === 0 && !showsEmpty) {
             return null;
           }
           return (
@@ -299,7 +303,7 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
                 )
               }
               onRemove={
-                isRest && !showAllRest
+                isRest && !showAllRest && !isNarrow
                   ? need => {
                       setRestCategories(
                         restCategories.filter(id => id !== need.categoryId),
@@ -349,7 +353,8 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
           );
         })
       )}
-      {!isAllPlanned && needs.length > 0 && (
+      {/* Phones finish from the pinned bar */}
+      {!isAllPlanned && needs.length > 0 && !isNarrow && (
         <PlanFinish
           entered={entered}
           available={track.income.toBudget}

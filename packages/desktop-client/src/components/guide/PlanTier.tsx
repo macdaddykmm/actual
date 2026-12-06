@@ -64,11 +64,13 @@ export function PlanTier({
           >
             {title}
           </Text>
-          <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
-            {subtitle}
-          </Text>
+          {!isNarrow && (
+            <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
+              {subtitle}
+            </Text>
+          )}
         </View>
-        {aside}
+        {!isNarrow && aside}
       </View>
       <View
         style={{

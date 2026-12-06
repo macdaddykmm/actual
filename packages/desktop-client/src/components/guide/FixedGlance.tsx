@@ -294,7 +294,8 @@ export function FixedGlance({
               }))}
             />
           </View>
-          {track.unmatchedPayments.length > 0 && (
+          {/* The picker it points to is a desktop-only part of Plan */}
+          {!isNarrow && track.unmatchedPayments.length > 0 && (
             <UnplacedBillsWarning payments={track.unmatchedPayments} />
           )}
         </>

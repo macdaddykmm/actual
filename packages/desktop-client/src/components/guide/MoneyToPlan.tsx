@@ -140,43 +140,53 @@ export function MoneyToPlan({
                   <FinancialText>{money(available)}</FinancialText>
                 </PrivacyFilter>
               </Text>
-              <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
-                {latest ? (
-                  <Trans>
-                    Latest income:{' '}
-                    <PrivacyFilter>
-                      <FinancialText>
-                        {{ amount: money(latest.amount) } as TransObjectLiteral}
-                      </FinancialText>
-                    </PrivacyFilter>{' '}
-                    {{ name: latest.name } as TransObjectLiteral} on{' '}
-                    {{ date: day(latest.date) } as TransObjectLiteral}
-                  </Trans>
-                ) : (
-                  <Trans>
-                    Carried over from {{ lastMonth } as TransObjectLiteral},
-                    before this month's income arrives
-                  </Trans>
-                )}
-              </Text>
-              <Text style={{ fontSize: 13, color: theme.pageText }}>
-                {upcoming.length > 0 ? (
-                  <>
-                    <Trans>Remaining income:</Trans>{' '}
-                    {upcoming.map((income, index) => (
-                      <Fragment key={`${income.date}-${income.name}`}>
-                        {index > 0 && ' · '}
-                        <PrivacyFilter>
-                          <FinancialText>{money(income.amount)}</FinancialText>
-                        </PrivacyFilter>{' '}
-                        {shortName(income.name)} {day(income.date)}
-                      </Fragment>
-                    ))}
-                  </>
-                ) : (
-                  <Trans>No more income scheduled this month</Trans>
-                )}
-              </Text>
+              {!isNarrow && (
+                <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
+                  {latest ? (
+                    <Trans>
+                      Latest income:{' '}
+                      <PrivacyFilter>
+                        <FinancialText>
+                          {
+                            {
+                              amount: money(latest.amount),
+                            } as TransObjectLiteral
+                          }
+                        </FinancialText>
+                      </PrivacyFilter>{' '}
+                      {{ name: latest.name } as TransObjectLiteral} on{' '}
+                      {{ date: day(latest.date) } as TransObjectLiteral}
+                    </Trans>
+                  ) : (
+                    <Trans>
+                      Carried over from {{ lastMonth } as TransObjectLiteral},
+                      before this month's income arrives
+                    </Trans>
+                  )}
+                </Text>
+              )}
+              {!isNarrow && (
+                <Text style={{ fontSize: 13, color: theme.pageText }}>
+                  {upcoming.length > 0 ? (
+                    <>
+                      <Trans>Remaining income:</Trans>{' '}
+                      {upcoming.map((income, index) => (
+                        <Fragment key={`${income.date}-${income.name}`}>
+                          {index > 0 && ' · '}
+                          <PrivacyFilter>
+                            <FinancialText>
+                              {money(income.amount)}
+                            </FinancialText>
+                          </PrivacyFilter>{' '}
+                          {shortName(income.name)} {day(income.date)}
+                        </Fragment>
+                      ))}
+                    </>
+                  ) : (
+                    <Trans>No more income scheduled this month</Trans>
+                  )}
+                </Text>
+              )}
               {/* Always shown, so the card keeps its size as amounts change */}
               <View
                 style={{
@@ -212,7 +222,7 @@ export function MoneyToPlan({
               isStacked={isNarrow}
             />
           </View>
-          {entered === 0 && (
+          {entered === 0 && !isNarrow && (
             <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
               <Trans>
                 Enter amounts below, or use the suggestions, then choose Move
