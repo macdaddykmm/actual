@@ -12,6 +12,7 @@ import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
 import { useLocale } from '#hooks/useLocale';
 
+import { NARROW_MODE_BAR_HEIGHT } from './GuideModeSwitch';
 import { PlanActions } from './PlanActions';
 import { PlanCard } from './PlanCard';
 import { planGap } from './planning';
@@ -93,7 +94,8 @@ export function MoneyToPlan({
         style={{
           // Takes no room in the page; its bar hangs over the envelopes
           position: 'sticky',
-          top: 0,
+          // Under Hub's mode bar, which phones keep pinned
+          top: isNarrow ? NARROW_MODE_BAR_HEIGHT : 0,
           zIndex: 2,
           height: 0,
           marginBottom: -planGap(isNarrow),

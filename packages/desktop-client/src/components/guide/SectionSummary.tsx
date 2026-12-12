@@ -8,99 +8,121 @@ import { View } from '@actual-app/components/view';
 
 import { PrivacyFilter } from '#components/PrivacyFilter';
 
-export type SummaryTone = 'good' | 'warn' | 'bad' | 'neutral';
+export type SummaryTone = 'warn' | 'bad';
 
 export type SummaryFlag = {
   key: string;
-  /** Shown big: usually a count */
-  value: ReactNode;
+  count: number;
   tone: SummaryTone;
-  /** Says what the number counts, on hover and to screen readers */
+  /** One word after the count, such as "over" */
+  word: string;
+  /** Says in full what the count is, on hover and to screen readers */
   label: string;
 };
 
-type SectionSummaryProps = {
-  /** The headline number, such as spent of planned */
-  figure?: ReactNode;
-  /** How far along, from 0 to 1, drawn as a short meter */
+/** What a closed section shows in place of its contents */
+export type SectionSummaryData = {
+  /** The headline amount, such as spent so far */
+  value: ReactNode;
+  /** What the amount is out of, such as the plan */
+  total?: ReactNode;
+  /** How far along, from 0 to 1, drawn as a bar */
   fraction?: number;
-  /** The meter's color */
-  tone?: SummaryTone;
-  /** Counts that need a look, each with a colored dot */
+  /** Only things that want a look; counts of zero are left out */
   flags?: SummaryFlag[];
 };
 
-export function toneColor(tone: SummaryTone) {
+type SectionSummaryProps = SectionSummaryData & {
+  /** The section's heading, which opens it */
+  heading: ReactNode;
+  isNarrow: boolean;
+};
+
+export function toneColor(tone: SummaryTone | 'good') {
   switch (tone) {
-    case 'good':
-      return theme.reportsGreen;
     case 'warn':
       return theme.warningText;
     case 'bad':
       return theme.errorText;
     default:
-      return theme.pageTextLight;
+      return theme.reportsGreen;
   }
 }
 
 /**
- * A closed section in a glance: one figure, a meter, and a few colored
- * counts, so the section can stay shut until something wants a look
+ * A closed section: heading, bar, amount and anything needing a look, laid
+ * out on the same columns in every section so closed sections line up
  */
 export function SectionSummary({
-  figure,
+  heading,
+  value,
+  total,
   fraction,
-  tone = 'neutral',
   flags = [],
+  isNarrow,
 }: SectionSummaryProps) {
-  return (
+  const shown = flags.filter(flag => flag.count > 0);
+  const tone = shown.some(flag => flag.tone === 'bad')
+    ? 'bad'
+    : shown.some(flag => flag.tone === 'warn')
+      ? 'warn'
+      : 'good';
+
+  const figure = (
+    <Text
+      style={{
+        fontSize: 14,
+        whiteSpace: 'nowrap',
+        textAlign: 'right',
+        ...styles.tnum,
+      }}
+    >
+      <PrivacyFilter>
+        <span style={{ fontWeight: 600, color: theme.pageText }}>{value}</span>
+        {total !== undefined && (
+          <span style={{ color: theme.pageTextLight }}> / {total}</span>
+        )}
+      </PrivacyFilter>
+    </Text>
+  );
+
+  const bar =
+    fraction === undefined ? (
+      <View />
+    ) : (
+      <View
+        // The amount beside it says the same in numbers
+        aria-hidden
+        style={{
+          height: 6,
+          borderRadius: 3,
+          // Visible on both the page and a card, in light and dark
+          backgroundColor: `color-mix(in srgb, ${theme.pageTextLight} 22%, transparent)`,
+          overflow: 'hidden',
+        }}
+      >
+        <View
+          style={{
+            width: `${Math.max(0, Math.min(1, fraction)) * 100}%`,
+            height: '100%',
+            borderRadius: 3,
+            backgroundColor: toneColor(tone),
+          }}
+        />
+      </View>
+    );
+
+  const flagList = (
     <View
       style={{
         flexDirection: 'row',
-        alignItems: 'center',
         flexWrap: 'wrap',
-        columnGap: 14,
-        rowGap: 6,
+        justifyContent: isNarrow ? 'flex-start' : 'flex-end',
+        columnGap: 12,
+        rowGap: 4,
       }}
     >
-      {figure && (
-        <Text
-          style={{
-            fontSize: 14,
-            fontWeight: 500,
-            color: theme.pageText,
-            whiteSpace: 'nowrap',
-            ...styles.tnum,
-          }}
-        >
-          <PrivacyFilter>{figure}</PrivacyFilter>
-        </Text>
-      )}
-      {fraction !== undefined && (
-        <View
-          // The figure beside it says the same in numbers
-          aria-hidden
-          style={{
-            width: 64,
-            height: 6,
-            borderRadius: 3,
-            // Visible on both the page and a card, in light and dark
-            backgroundColor: `color-mix(in srgb, ${theme.pageTextLight} 22%, transparent)`,
-            overflow: 'hidden',
-          }}
-        >
-          <View
-            style={{
-              width: `${Math.max(0, Math.min(1, fraction)) * 100}%`,
-              height: '100%',
-              borderRadius: 3,
-              backgroundColor:
-                tone === 'neutral' ? theme.pageTextSubdued : toneColor(tone),
-            }}
-          />
-        </View>
-      )}
-      {flags.map(flag => (
+      {shown.map(flag => (
         <View
           key={flag.key}
           title={flag.label}
@@ -110,8 +132,8 @@ export function SectionSummary({
           <View
             aria-hidden
             style={{
-              width: 8,
-              height: 8,
+              width: 7,
+              height: 7,
               borderRadius: 4,
               backgroundColor: toneColor(flag.tone),
             }}
@@ -122,13 +144,50 @@ export function SectionSummary({
               fontSize: 13,
               fontWeight: 600,
               color: toneColor(flag.tone),
+              whiteSpace: 'nowrap',
               ...styles.tnum,
             }}
           >
-            {flag.value}
+            {flag.count} {flag.word}
           </Text>
         </View>
       ))}
+    </View>
+  );
+
+  if (isNarrow) {
+    return (
+      <View style={{ gap: 8 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          {heading}
+          {figure}
+        </View>
+        {fraction !== undefined && bar}
+        {shown.length > 0 && flagList}
+      </View>
+    );
+  }
+
+  return (
+    <View
+      style={{
+        display: 'grid',
+        gridTemplateColumns: '230px minmax(0, 1fr) 210px 170px',
+        alignItems: 'center',
+        columnGap: 24,
+      }}
+    >
+      {heading}
+      {bar}
+      {figure}
+      {flagList}
     </View>
   );
 }

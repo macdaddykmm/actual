@@ -9,6 +9,10 @@ import {
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
+import { css } from '@emotion/css';
+
+import { SectionSummary } from './SectionSummary';
+import type { SectionSummaryData } from './SectionSummary';
 
 type GuideSectionProps = {
   title: ReactNode;
@@ -17,16 +21,34 @@ type GuideSectionProps = {
   /** Controls at the right of the title, such as the group picker */
   aside?: ReactNode;
   /**
-   * Makes the section open and close from its title, starting closed; this
-   * stands in for the contents while closed
+   * Makes the section open and close, starting closed; this stands in for
+   * the contents while closed
    */
-  summary?: ReactNode;
+  summary?: SectionSummaryData;
   isCollapsible?: boolean;
   isNarrow: boolean;
   children: ReactNode;
 };
 
-/** One "at a glance" area of the Track view */
+// Stretches the title's button over its whole header, so a tap anywhere
+// there opens or closes the section
+const toggleClassName = css({
+  '&::after': {
+    content: '""',
+    position: 'absolute',
+    inset: 0,
+    borderRadius: 6,
+    cursor: 'pointer',
+  },
+});
+
+// A hairline between sections, none above the first
+const sectionClassName = css({
+  borderTop: `1px solid ${theme.tableBorder}`,
+  '&:first-of-type': { borderTop: 0 },
+});
+
+/** One area of the Track view, such as flexible spending */
 export function GuideSection({
   title,
   subtitle,
@@ -46,7 +68,8 @@ export function GuideSection({
       id={headingId}
       style={{
         margin: 0,
-        fontSize: isNarrow ? 17 : 18,
+        minWidth: 0,
+        fontSize: isNarrow ? 16 : 17,
         fontWeight: 600,
         color: theme.pageText,
       }}
@@ -57,6 +80,7 @@ export function GuideSection({
           aria-expanded={isOpen}
           aria-controls={contentId}
           onPress={() => setIsOpen(open => !open)}
+          className={toggleClassName}
           style={{
             padding: 0,
             gap: 8,
@@ -64,13 +88,14 @@ export function GuideSection({
             fontWeight: 'inherit',
             color: 'inherit',
             justifyContent: 'flex-start',
+            textAlign: 'left',
             backgroundColor: 'transparent',
           }}
         >
           <Chevron
             aria-hidden
-            width={12}
-            height={12}
+            width={11}
+            height={11}
             style={{ flexShrink: 0, color: theme.pageTextLight }}
           />
           {title}
@@ -81,16 +106,10 @@ export function GuideSection({
     </h2>
   );
 
-  return (
-    <section
-      aria-labelledby={headingId}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        flexShrink: 0,
-        gap: isOpen ? (isNarrow ? 14 : 16) : 6,
-      }}
-    >
+  const header =
+    !isOpen && summary ? (
+      <SectionSummary heading={heading} isNarrow={isNarrow} {...summary} />
+    ) : (
       <View
         style={{
           flexDirection: 'row',
@@ -102,24 +121,58 @@ export function GuideSection({
         <View style={{ gap: 2, minWidth: 0 }}>
           {heading}
           {isOpen && subtitle && (
-            <Text style={{ fontSize: 13, color: theme.pageTextLight }}>
+            <Text
+              style={{
+                fontSize: 13,
+                color: theme.pageTextLight,
+                paddingLeft: isCollapsible ? 19 : 0,
+              }}
+            >
               {subtitle}
             </Text>
           )}
         </View>
-        {isOpen && aside}
+        {isOpen && aside && (
+          // Above the stretched toggle, so it gets its own taps
+          <View style={{ position: 'relative', zIndex: 1 }}>{aside}</View>
+        )}
       </View>
-      {isOpen ? (
+    );
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      className={sectionClassName}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        flexShrink: 0,
+        paddingTop: 6,
+        paddingBottom: isOpen ? (isNarrow ? 28 : 36) : 6,
+        gap: isNarrow ? 14 : 16,
+      }}
+    >
+      <View
+        className={
+          isCollapsible
+            ? css({
+                position: 'relative',
+                borderRadius: 6,
+                '&:hover': { backgroundColor: theme.tableRowBackgroundHover },
+              })
+            : undefined
+        }
+        style={{
+          padding: isNarrow ? '12px 8px' : '12px 10px',
+          margin: isNarrow ? '0 -8px' : '0 -10px',
+        }}
+      >
+        {header}
+      </View>
+      {isOpen && (
         <View id={contentId} style={{ gap: isNarrow ? 14 : 16, flexShrink: 0 }}>
           {children}
         </View>
-      ) : (
-        summary && (
-          // Lined up under the title, past the chevron
-          <View id={contentId} style={{ paddingLeft: 20 }}>
-            {summary}
-          </View>
-        )
       )}
     </section>
   );

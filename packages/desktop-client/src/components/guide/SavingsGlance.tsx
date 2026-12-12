@@ -17,7 +17,6 @@ import type { SavingsRow } from './savings';
 import { savedColor } from './SavingsRail';
 import { SavingsRowFigures } from './SavingsRowFigures';
 import { SavingsTrackRow } from './SavingsTrackRow';
-import { SectionSummary } from './SectionSummary';
 import type { SummaryFlag } from './SectionSummary';
 import { TrackedGroupsButton } from './TrackedGroupsButton';
 import { TrackMessage } from './TrackMessage';
@@ -81,41 +80,33 @@ export function SavingsGlance({
   const planned = added + sum(rows, 'stillToFund');
   const waiting = rows.filter(row => row.stillToFund > 0).length;
   const drawn = rows.filter(row => row.withdrawn > 0).length;
-  const funded = rows.length - waiting;
-  const allFlags: SummaryFlag[] = [
-    {
-      key: 'funded',
-      value: funded,
-      tone: 'good',
-      label: t("{{count}} funds with this month's share", { count: funded }),
-    },
+  const savingsFlags: SummaryFlag[] = [
     {
       key: 'waiting',
-      value: waiting,
+      count: waiting,
       tone: 'warn',
+      word: t('waiting'),
       label: t('{{count}} funds still to fund', { count: waiting }),
     },
     {
       key: 'drawn',
-      value: drawn,
+      count: drawn,
       tone: 'bad',
+      word: t('drawn on'),
       label: t('{{count}} funds drawn on', { count: drawn }),
     },
   ];
-  const savingsFlags = allFlags.filter(flag => flag.value !== 0);
 
   return (
     <GuideSection
       isNarrow={isNarrow}
-      title={<Trans>Savings at a glance</Trans>}
-      summary={
-        <SectionSummary
-          figure={`${money(added)} / ${money(planned)}`}
-          fraction={planned > 0 ? added / planned : 0}
-          tone={waiting > 0 ? 'warn' : 'good'}
-          flags={savingsFlags}
-        />
-      }
+      title={<Trans>Savings</Trans>}
+      summary={{
+        value: money(added),
+        total: money(planned),
+        fraction: planned > 0 ? added / planned : 0,
+        flags: savingsFlags,
+      }}
       subtitle={
         <Trans>Funds set aside now for bigger costs in the months ahead</Trans>
       }

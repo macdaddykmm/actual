@@ -105,10 +105,10 @@ export function TrackView({ isNarrow }: TrackViewProps) {
         )}
         <GuideSection
           isNarrow={isNarrow}
-          title={<Trans>More at a glance</Trans>}
+          title={<Trans>More</Trans>}
           isCollapsible
         >
-          <GlancePlaceholder title={<Trans>Debt snowball at a glance</Trans>}>
+          <GlancePlaceholder title={<Trans>Debt snowball</Trans>}>
             <Trans>
               Which debt is next to pay off, how fast the balances are
               shrinking, and when you'll be debt-free.
@@ -124,7 +124,6 @@ export function TrackView({ isNarrow }: TrackViewProps) {
       aria-busy={state.status === 'loading'}
       style={{
         flexShrink: 0,
-        gap: isNarrow ? 36 : 48,
         maxWidth: 1120,
         paddingTop: isNarrow ? 16 : 20,
         paddingBottom: isNarrow ? 120 : 40,

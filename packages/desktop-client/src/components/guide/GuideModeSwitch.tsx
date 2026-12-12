@@ -8,6 +8,9 @@ import { css } from '@emotion/css';
 
 export type GuideMode = 'plan' | 'track' | 'review';
 
+/** Height of the bar pinned at the top on phones that holds the switch */
+export const NARROW_MODE_BAR_HEIGHT = 52;
+
 type GuideModeSwitchProps = {
   mode: GuideMode;
   onChange: (mode: GuideMode) => void;

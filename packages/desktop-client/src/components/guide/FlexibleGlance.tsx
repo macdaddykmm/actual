@@ -13,7 +13,6 @@ import { getPaceRow, getPaceScale } from './pace';
 import type { MonthProgress } from './pace';
 import { PaceLegend } from './PaceLegend';
 import { PaceTracks } from './PaceTracks';
-import { SectionSummary } from './SectionSummary';
 import type { SummaryFlag } from './SectionSummary';
 import { ShownDayNote } from './ShownDayNote';
 import { getCategoryOnDay } from './snapshot';
@@ -88,41 +87,33 @@ export function FlexibleGlance({
   const ahead = rows.filter(row =>
     ['ahead', 'before-funding'].includes(row.status),
   ).length;
-  const fine = rows.length - over - ahead;
-  const allFlags: SummaryFlag[] = [
-    {
-      key: 'fine',
-      value: fine,
-      tone: 'good',
-      label: t('{{count}} on pace', { count: fine }),
-    },
+  const flags: SummaryFlag[] = [
     {
       key: 'ahead',
-      value: ahead,
+      count: ahead,
       tone: 'warn',
+      word: t('ahead'),
       label: t('{{count}} spending ahead of pace', { count: ahead }),
     },
     {
       key: 'over',
-      value: over,
+      count: over,
       tone: 'bad',
+      word: t('over'),
       label: t('{{count}} over plan', { count: over }),
     },
   ];
-  const flags = allFlags.filter(flag => flag.value !== 0);
 
   return (
     <GuideSection
       isNarrow={isNarrow}
-      title={<Trans>Flexible spending at a glance</Trans>}
-      summary={
-        <SectionSummary
-          figure={`${money(spent)} / ${money(plan)}`}
-          fraction={plan > 0 ? spent / plan : 0}
-          tone={over > 0 ? 'bad' : ahead > 0 ? 'warn' : 'good'}
-          flags={flags}
-        />
-      }
+      title={<Trans>Flexible spending</Trans>}
+      summary={{
+        value: money(spent),
+        total: money(plan),
+        fraction: plan > 0 ? spent / plan : 0,
+        flags,
+      }}
       subtitle={
         <Trans>Variable and irregular costs that are hard to predict</Trans>
       }

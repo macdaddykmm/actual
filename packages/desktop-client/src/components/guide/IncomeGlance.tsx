@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { Trans } from 'react-i18next';
 
 import type { GuideTrack } from '@actual-app/core/server/guide/track';
 import * as monthUtils from '@actual-app/core/shared/months';
@@ -11,7 +11,6 @@ import { GuideSection } from './GuideSection';
 import { IncomeSummary } from './IncomeSummary';
 import { IncomeTrack } from './IncomeTrack';
 import type { MonthProgress } from './pace';
-import { SectionSummary } from './SectionSummary';
 import { useGuideMoney } from './useGuideMoney';
 
 type IncomeGlanceProps = {
@@ -22,7 +21,6 @@ type IncomeGlanceProps = {
 
 /** The month's income: what's arrived, what's coming, and where it's going */
 export function IncomeGlance({ track, progress, isNarrow }: IncomeGlanceProps) {
-  const { t } = useTranslation();
   const locale = useLocale();
   const monthName = monthUtils.format(track.month, 'MMMM yyyy', locale);
   const day = progress.day;
@@ -33,33 +31,16 @@ export function IncomeGlance({ track, progress, isNarrow }: IncomeGlanceProps) {
     .filter(moment => moment.isReceived)
     .reduce((total, moment) => total + moment.amount, 0);
   const total = moments.reduce((sum, moment) => sum + moment.amount, 0);
-  const waiting = moments.filter(moment => !moment.isReceived).length;
 
   return (
     <GuideSection
       isNarrow={isNarrow}
-      title={<Trans>Income at a glance</Trans>}
-      summary={
-        <SectionSummary
-          figure={`${money(received)} / ${money(total)}`}
-          fraction={total > 0 ? received / total : 0}
-          tone="good"
-          flags={
-            waiting > 0
-              ? [
-                  {
-                    key: 'waiting',
-                    value: waiting,
-                    tone: 'neutral',
-                    label: t('{{count}} paychecks still expected', {
-                      count: waiting,
-                    }),
-                  },
-                ]
-              : []
-          }
-        />
-      }
+      title={<Trans>Income</Trans>}
+      summary={{
+        value: money(received),
+        total: money(total),
+        fraction: total > 0 ? received / total : 0,
+      }}
       subtitle={
         <Trans>
           {{ monthName } as TransObjectLiteral} · day{' '}
