@@ -16,6 +16,7 @@ import { PrivacyFilter } from '#components/PrivacyFilter';
 import { useNavigate } from '#hooks/useNavigate';
 
 import { GuideSection } from './GuideSection';
+import { SectionSummary } from './SectionSummary';
 import { TrackMessage } from './TrackMessage';
 import { getUpcomingBills } from './upcoming';
 import type { UpcomingBill } from './upcoming';
@@ -39,6 +40,8 @@ export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
 
   const { bills, until } = getUpcomingBills(track, monthUtils.currentDay());
   const untilDay = until ? day(until) : '';
+  const billsTotal = bills.reduce((total, bill) => total + bill.amount, 0);
+  const overdue = bills.filter(bill => bill.isOverdue).length;
 
   // Opens the new-transaction form with the bill filled in, to check and
   // save; the schedule's rule then links the transaction to the bill
@@ -59,6 +62,29 @@ export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
     <GuideSection
       isNarrow={isNarrow}
       title={<Trans>Upcoming bills</Trans>}
+      summary={
+        <SectionSummary
+          figure={money(billsTotal)}
+          flags={[
+            {
+              key: 'count',
+              value: bills.length,
+              tone: bills.length > 0 ? 'neutral' : 'good',
+              label: t('{{count}} bills due', { count: bills.length }),
+            },
+            ...(overdue > 0
+              ? [
+                  {
+                    key: 'overdue',
+                    value: overdue,
+                    tone: 'bad' as const,
+                    label: t('{{count}} overdue', { count: overdue }),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      }
       subtitle={
         // Phones: the title says enough
         isNarrow ? undefined : until ? (

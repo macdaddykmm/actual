@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trans } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
@@ -13,11 +13,14 @@ import { getPaceRow, getPaceScale } from './pace';
 import type { MonthProgress } from './pace';
 import { PaceLegend } from './PaceLegend';
 import { PaceTracks } from './PaceTracks';
+import { SectionSummary } from './SectionSummary';
+import type { SummaryFlag } from './SectionSummary';
 import { ShownDayNote } from './ShownDayNote';
 import { getCategoryOnDay } from './snapshot';
 import type { DayScrub } from './timeline';
 import { TrackedGroupsButton } from './TrackedGroupsButton';
 import { TrackMessage } from './TrackMessage';
+import { useGuideMoney } from './useGuideMoney';
 import { useIncomeMarks } from './useIncomeMarks';
 import { useSectionGroups } from './useSectionGroups';
 
@@ -74,10 +77,52 @@ export function FlexibleGlance({
     }));
   const rows = groups.flatMap(group => group.rows);
 
+  // Closed, the section counts categories by how they're doing
+  const { t } = useTranslation();
+  const money = useGuideMoney();
+  const spent = rows.reduce((total, row) => total + row.spent, 0);
+  const plan = rows.reduce((total, row) => total + row.plan, 0);
+  const over = rows.filter(row =>
+    ['overspent', 'over-plan'].includes(row.status),
+  ).length;
+  const ahead = rows.filter(row =>
+    ['ahead', 'before-funding'].includes(row.status),
+  ).length;
+  const fine = rows.length - over - ahead;
+  const allFlags: SummaryFlag[] = [
+    {
+      key: 'fine',
+      value: fine,
+      tone: 'good',
+      label: t('{{count}} on pace', { count: fine }),
+    },
+    {
+      key: 'ahead',
+      value: ahead,
+      tone: 'warn',
+      label: t('{{count}} spending ahead of pace', { count: ahead }),
+    },
+    {
+      key: 'over',
+      value: over,
+      tone: 'bad',
+      label: t('{{count}} over plan', { count: over }),
+    },
+  ];
+  const flags = allFlags.filter(flag => flag.value !== 0);
+
   return (
     <GuideSection
       isNarrow={isNarrow}
       title={<Trans>Flexible spending at a glance</Trans>}
+      summary={
+        <SectionSummary
+          figure={`${money(spent)} / ${money(plan)}`}
+          fraction={plan > 0 ? spent / plan : 0}
+          tone={over > 0 ? 'bad' : ahead > 0 ? 'warn' : 'good'}
+          flags={flags}
+        />
+      }
       subtitle={
         <Trans>Variable and irregular costs that are hard to predict</Trans>
       }

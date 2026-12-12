@@ -106,6 +106,7 @@ export function TrackView({ isNarrow }: TrackViewProps) {
         <GuideSection
           isNarrow={isNarrow}
           title={<Trans>More at a glance</Trans>}
+          isCollapsible
         >
           <GlancePlaceholder title={<Trans>Debt snowball at a glance</Trans>}>
             <Trans>

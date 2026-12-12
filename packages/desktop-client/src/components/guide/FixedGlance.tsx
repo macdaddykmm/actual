@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trans } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -21,6 +21,8 @@ import type { MonthProgress } from './pace';
 import { getFundedColor } from './PaceRail';
 import { PaceRowFigures } from './PaceRowFigures';
 import { getMarkerStyle } from './PaymentTimeline';
+import { SectionSummary } from './SectionSummary';
+import type { SummaryFlag } from './SectionSummary';
 import { ShownDayNote } from './ShownDayNote';
 import { getCategoryOnDay } from './snapshot';
 import type { DayScrub } from './timeline';
@@ -120,10 +122,70 @@ export function FixedGlance({
   const needsFunding = rows.reduce((total, row) => total + row.needsFunding, 0);
   const firstShortDate = firstShort ? day(firstShort.date) : '';
 
+  // Closed, the section counts the month's payments by where they stand
+  const { t } = useTranslation();
+  const spent = rows.reduce((total, row) => total + row.spent, 0);
+  const plan = rows.reduce((total, row) => total + row.plan, 0);
+  const countOf = (statuses: string[]) =>
+    payments.filter(payment => statuses.includes(payment.status)).length;
+  const paid = countOf(['paid']);
+  const covered = countOf(['covered', 'incoming']);
+  const short = countOf(['short']);
+  const overdue = countOf(['overdue']);
+  const fixedFlags: SummaryFlag[] = [
+    {
+      key: 'paid',
+      value: `${paid}/${payments.length}`,
+      tone: 'good',
+      label: t('{{paid}} of {{count}} payments made', {
+        paid,
+        count: payments.length,
+      }),
+    },
+    ...(covered > 0
+      ? [
+          {
+            key: 'covered',
+            value: covered,
+            tone: 'neutral' as const,
+            label: t('{{count}} still to pay, covered', { count: covered }),
+          },
+        ]
+      : []),
+    ...(short > 0
+      ? [
+          {
+            key: 'short',
+            value: short,
+            tone: 'warn' as const,
+            label: t('{{count}} not covered yet', { count: short }),
+          },
+        ]
+      : []),
+    ...(overdue > 0
+      ? [
+          {
+            key: 'overdue',
+            value: overdue,
+            tone: 'bad' as const,
+            label: t('{{count}} overdue', { count: overdue }),
+          },
+        ]
+      : []),
+  ];
+
   return (
     <GuideSection
       isNarrow={isNarrow}
       title={<Trans>Fixed spending at a glance</Trans>}
+      summary={
+        <SectionSummary
+          figure={`${money(spent)} / ${money(plan)}`}
+          fraction={plan > 0 ? spent / plan : 0}
+          tone={overdue > 0 ? 'bad' : short > 0 ? 'warn' : 'good'}
+          flags={fixedFlags}
+        />
+      }
       subtitle={
         <Trans>Bills and payments on a known schedule, and when they hit</Trans>
       }
