@@ -8,7 +8,7 @@ import { View } from '@actual-app/components/view';
 
 import { PrivacyFilter } from '#components/PrivacyFilter';
 
-export type SummaryTone = 'warn' | 'bad';
+export type SummaryTone = 'neutral' | 'warn' | 'bad';
 
 export type SummaryFlag = {
   key: string;
@@ -28,7 +28,10 @@ export type SectionSummaryData = {
   total?: ReactNode;
   /** How far along, from 0 to 1, drawn as a bar */
   fraction?: number;
-  /** Only things that want a look; counts of zero are left out */
+  /**
+   * Things that want a look, or a plain count in a neutral tone; counts of
+   * zero are left out
+   */
   flags?: SummaryFlag[];
 };
 
@@ -40,6 +43,8 @@ type SectionSummaryProps = SectionSummaryData & {
 
 export function toneColor(tone: SummaryTone | 'good') {
   switch (tone) {
+    case 'neutral':
+      return theme.pageTextLight;
     case 'warn':
       return theme.warningText;
     case 'bad':

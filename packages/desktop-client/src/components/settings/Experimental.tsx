@@ -17,6 +17,7 @@ import { useServerPref } from '#hooks/useServerPref';
 import { useSyncedPref } from '#hooks/useSyncedPref';
 import { useSyncServerStatus } from '#hooks/useSyncServerStatus';
 
+import { HubTrackSettings } from './HubTrackSettings';
 import { SettingsGroup } from './SettingsGroup';
 import { SettingsRow } from './SettingsRow';
 
@@ -181,6 +182,7 @@ function ServerFeatureToggle({
 export function ExperimentalFeatures() {
   const { t } = useTranslation();
   const goalTemplatesEnabled = useFeatureFlag('goalTemplatesEnabled');
+  const guideEnabled = useFeatureFlag('guide');
   const [, setGoalTemplatesUIPref] = useSyncedPref(
     'flags.goalTemplatesUIEnabled',
   );
@@ -273,7 +275,10 @@ export function ExperimentalFeatures() {
       >
         <Trans>Monte Carlo Analysis Report</Trans>
       </FeatureToggle>
-      <FeatureToggle flag="guide">
+      <FeatureToggle
+        flag="guide"
+        subFeatures={guideEnabled && <HubTrackSettings />}
+      >
         <Trans>Hub (plan your month, then track it)</Trans>
       </FeatureToggle>
       {isUsingServer && (

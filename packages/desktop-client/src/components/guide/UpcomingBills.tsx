@@ -65,6 +65,19 @@ export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
         value: money(billsTotal),
         flags: [
           {
+            key: 'unpaid',
+            count: bills.length,
+            tone: 'neutral',
+            word: t('unpaid'),
+            label: until
+              ? t('{{count}} unpaid bills before your next income', {
+                  count: bills.length,
+                })
+              : t('{{count}} unpaid bills this month', {
+                  count: bills.length,
+                }),
+          },
+          {
             key: 'overdue',
             count: overdue,
             tone: 'bad',

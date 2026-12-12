@@ -1,37 +1,59 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router';
 
 import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
+import { css, keyframes } from '@emotion/css';
 
 import { MobilePageHeader, Page, PageHeader } from '#components/Page';
 import { useFeatureFlag } from '#hooks/useFeatureFlag';
 import { useLocalPref } from '#hooks/useLocalPref';
 
 import { GuideModeSwitch, NARROW_MODE_BAR_HEIGHT } from './GuideModeSwitch';
+import type { GuideMode } from './GuideModeSwitch';
 import { PlanView } from './PlanView';
 import { ReviewView } from './ReviewView';
-import { TrackSettingsButton } from './TrackSettingsButton';
 import { TrackView } from './TrackView';
+import { useModeSwipe } from './useModeSwipe';
+
+const MODE_ORDER: GuideMode[] = ['plan', 'track', 'review'];
+
+const slideIn = (from: number) =>
+  keyframes({
+    from: { opacity: 0.4, transform: `translateX(${from}px)` },
+    to: { opacity: 1, transform: 'translateX(0)' },
+  });
 
 /** Hub (Guide in the code): plan the month, then track it */
 export function Guide() {
   const { t } = useTranslation();
   const { isNarrowWidth } = useResponsive();
   const isEnabled = useFeatureFlag('guide');
-  const [mode = 'track', setMode] = useLocalPref('guide.mode');
+  const [mode = 'track', setStoredMode] = useLocalPref('guide.mode');
+  // Which side the new mode slides in from on phones: 1 right, -1 left
+  const [slideFrom, setSlideFrom] = useState(0);
+  const setMode = (next: GuideMode) => {
+    setSlideFrom(
+      Math.sign(MODE_ORDER.indexOf(next) - MODE_ORDER.indexOf(mode)),
+    );
+    setStoredMode(next);
+  };
+  const swipe = useModeSwipe(mode, setMode);
 
   if (!isEnabled) {
     return <Navigate to="/budget" replace />;
   }
 
-  const modeSwitch = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      {mode === 'track' && <TrackSettingsButton />}
-      <GuideModeSwitch mode={mode} onChange={setMode} />
-    </View>
+  const modeSwitch = <GuideModeSwitch mode={mode} onChange={setMode} />;
+
+  const views = (
+    <>
+      {mode === 'plan' && <PlanView isNarrow={isNarrowWidth} />}
+      {mode === 'track' && <TrackView isNarrow={isNarrowWidth} />}
+      {mode === 'review' && <ReviewView isNarrow={isNarrowWidth} />}
+    </>
   );
 
   return (
@@ -75,12 +97,30 @@ export function Guide() {
           }}
         >
           <GuideModeSwitch mode={mode} onChange={setMode} style={{ flex: 1 }} />
-          {mode === 'track' && <TrackSettingsButton />}
         </View>
       )}
-      {mode === 'plan' && <PlanView isNarrow={isNarrowWidth} />}
-      {mode === 'track' && <TrackView isNarrow={isNarrowWidth} />}
-      {mode === 'review' && <ReviewView isNarrow={isNarrowWidth} />}
+      {isNarrowWidth ? (
+        // Swiping sideways anywhere here moves between the modes
+        <View
+          key={mode}
+          {...swipe}
+          className={
+            slideFrom === 0
+              ? undefined
+              : css({
+                  animation: `${slideIn(slideFrom * 40)} .2s ease-out`,
+                  '@media (prefers-reduced-motion: reduce)': {
+                    animation: 'none',
+                  },
+                })
+          }
+          style={{ flexGrow: 1, flexShrink: 0 }}
+        >
+          {views}
+        </View>
+      ) : (
+        views
+      )}
     </Page>
   );
 }
