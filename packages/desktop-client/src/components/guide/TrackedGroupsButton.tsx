@@ -9,12 +9,15 @@ import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 
 import { LabeledCheckbox } from '#components/forms/LabeledCheckbox';
+import { useTrackSettings } from '#hooks/useTrackSettings';
 
 type TrackedGroupsButtonProps = {
   groups: Array<{ id: string; name: string }>;
   /** Null when every group is tracked */
   selectedIds: string[] | null;
   onChange: (groupIds: string[]) => void;
+  /** Offer the switch for the green paycheck-day notches */
+  hasPaydaysOption?: boolean;
 };
 
 /** Picks which category groups the Track view follows */
@@ -22,7 +25,9 @@ export function TrackedGroupsButton({
   groups,
   selectedIds,
   onChange,
+  hasPaydaysOption = false,
 }: TrackedGroupsButtonProps) {
+  const { showPaydays, setShowPaydays } = useTrackSettings();
   const { t } = useTranslation();
   const triggerRef = useRef(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -80,6 +85,23 @@ export function TrackedGroupsButton({
             </LabeledCheckbox>
           ))}
         </View>
+        {hasPaydaysOption && (
+          <View
+            style={{
+              marginTop: 8,
+              paddingTop: 8,
+              borderTop: `1px solid ${theme.tableBorder}`,
+            }}
+          >
+            <LabeledCheckbox
+              id="guide-show-paydays"
+              checked={showPaydays}
+              onChange={() => setShowPaydays(!showPaydays)}
+            >
+              <Trans>Mark paycheck days</Trans>
+            </LabeledCheckbox>
+          </View>
+        )}
       </Popover>
     </>
   );

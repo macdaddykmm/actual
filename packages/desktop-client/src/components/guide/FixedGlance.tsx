@@ -8,6 +8,7 @@ import type { TransObjectLiteral } from '@actual-app/core/types/util';
 
 import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
+import { useTrackSettings } from '#hooks/useTrackSettings';
 
 import { getFixedRow } from './fixed';
 import type { FixedRow } from './fixed';
@@ -85,7 +86,14 @@ export function FixedGlance({
   const [groupIds, setGroupIds] = useSectionGroups('fixed', allGroups);
 
   const today = `${scrub.month}-${String(scrub.today).padStart(2, '0')}`;
-  const incomeMarks = useIncomeMarks(track, progress.daysInMonth, date, today);
+  const allIncomeMarks = useIncomeMarks(
+    track,
+    progress.daysInMonth,
+    date,
+    today,
+  );
+  const { showPaydays } = useTrackSettings();
+  const incomeMarks = showPaydays ? allIncomeMarks : [];
 
   const groups = track.groups
     .filter(group => groupIds.includes(group.id))
@@ -125,6 +133,7 @@ export function FixedGlance({
             groups={allGroups}
             selectedIds={groupIds}
             onChange={setGroupIds}
+            hasPaydaysOption
           />
         )
       }

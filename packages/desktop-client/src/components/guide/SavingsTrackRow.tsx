@@ -24,6 +24,7 @@ export function SavingsTrackRow({ row, isNarrow }: SavingsTrackRowProps) {
 
   return (
     <TrackRowLayout
+      categoryId={row.id}
       name={row.name}
       caption={
         row.goal && (

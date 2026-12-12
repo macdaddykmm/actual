@@ -24,7 +24,9 @@ export type TrackPanelGroup = {
 };
 
 type TrackPanelProps = {
-  headings: [ReactNode, ReactNode, ReactNode];
+  /** Column headings over the rails; none for a panel whose figures speak
+   * for themselves */
+  headings?: [ReactNode, ReactNode, ReactNode];
   /** The heading over the names column; "Category" unless given */
   nameHeading?: ReactNode;
   groups: TrackPanelGroup[];

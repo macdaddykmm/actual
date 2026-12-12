@@ -12,8 +12,9 @@ import { TodayReturn } from './TodayReturn';
 import { HEADINGS_HEIGHT, TAG_TOP } from './trackLayout';
 
 type PaceAxisLabelsProps = {
-  /** Over the left, center and right amounts of each row */
-  headings: [ReactNode, ReactNode, ReactNode];
+  /** Over the left, center and right amounts of each row; none leaves the
+   * strip alone */
+  headings?: [ReactNode, ReactNode, ReactNode];
   /** Where the shown day sits on the rails, from 0 to 1; 0 hides the tag */
   todayFraction: number;
   /** How far past the plan the shared scale reaches (1 = the plan) */
@@ -51,26 +52,28 @@ export function PaceAxisLabels({
 
   return (
     <View ref={trackRef} style={{ flex: 1 }}>
-      <View
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr auto 1fr',
-          columnGap: 8,
-          alignItems: 'center',
-          height: HEADINGS_HEIGHT,
-          marginBottom: hasStrip ? 0 : 8,
-        }}
-      >
-        <Text style={{ ...headingText, justifySelf: 'start' }}>
-          {headings[0]}
-        </Text>
-        <Text style={{ ...headingText, justifySelf: 'center' }}>
-          {headings[1]}
-        </Text>
-        <Text style={{ ...headingText, justifySelf: 'end' }}>
-          {headings[2]}
-        </Text>
-      </View>
+      {headings && (
+        <View
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr auto 1fr',
+            columnGap: 8,
+            alignItems: 'center',
+            height: HEADINGS_HEIGHT,
+            marginBottom: hasStrip ? 0 : 8,
+          }}
+        >
+          <Text style={{ ...headingText, justifySelf: 'start' }}>
+            {headings[0]}
+          </Text>
+          <Text style={{ ...headingText, justifySelf: 'center' }}>
+            {headings[1]}
+          </Text>
+          <Text style={{ ...headingText, justifySelf: 'end' }}>
+            {headings[2]}
+          </Text>
+        </View>
+      )}
       {/* Sections without a time line (savings) have nothing to put here */}
       {hasStrip && (
         <View style={{ position: 'relative', height: STRIP_HEIGHT }}>

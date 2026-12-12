@@ -24,6 +24,7 @@ export function PaceTrackRow({
 }: PaceTrackRowProps) {
   return (
     <TrackRowLayout
+      categoryId={row.id}
       name={row.name}
       isNarrow={isNarrow}
       todayFraction={todayFraction}

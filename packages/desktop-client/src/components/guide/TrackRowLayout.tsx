@@ -1,14 +1,18 @@
-import React from 'react';
-import type { ReactNode } from 'react';
+import React, { useState } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
+import * as monthUtils from '@actual-app/core/shared/months';
 
+import { CategoryMonthTransactions } from './CategoryMonthTransactions';
 import { PaceLines } from './PaceLines';
 import { trackGridColumns } from './trackLayout';
 
 type TrackRowLayoutProps = {
+  /** The category, so a click opens its transactions this month */
+  categoryId: string;
   name: string;
   /** A quiet line under the name, such as a fund's long-term goal */
   caption?: ReactNode;
@@ -26,8 +30,10 @@ type TrackRowLayoutProps = {
 /**
  * One row of a Track panel: the category's name, its amounts over its rail,
  * and a face for how it's doing. Every section's rows share this shape.
+ * Clicking it opens the month's transactions underneath.
  */
 export function TrackRowLayout({
+  categoryId,
   name,
   caption,
   figures,
@@ -37,6 +43,30 @@ export function TrackRowLayout({
   scale,
   isNarrow,
 }: TrackRowLayoutProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const toggle = {
+    role: 'button',
+    tabIndex: 0,
+    'aria-expanded': isOpen,
+    onClick: () => setIsOpen(open => !open),
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        setIsOpen(open => !open);
+      }
+    },
+  } as const;
+  const rowHover = {
+    cursor: 'pointer',
+    ':hover': { backgroundColor: theme.tableRowBackgroundHover },
+  };
+  const transactions = isOpen && (
+    <CategoryMonthTransactions
+      categoryId={categoryId}
+      month={monthUtils.currentMonth()}
+      isNarrow={isNarrow}
+    />
+  );
   const nameText = (
     <View style={{ minWidth: 0, gap: 1 }}>
       <Text
@@ -70,64 +100,80 @@ export function TrackRowLayout({
 
   if (isNarrow) {
     return (
-      <View
-        style={{
-          padding: '10px 14px 12px',
-          flexShrink: 0,
-          gap: 4,
-          borderTop: `1px solid ${theme.tableBorder}`,
-        }}
-      >
+      <>
         <View
+          {...toggle}
           style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 10,
-            minHeight: 32,
+            padding: '10px 14px 12px',
+            flexShrink: 0,
+            gap: 4,
+            borderTop: `1px solid ${theme.tableBorder}`,
+            ...rowHover,
           }}
         >
-          <View style={{ flex: 1, minWidth: 0 }}>{nameText}</View>
-          {face}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              minHeight: 32,
+            }}
+          >
+            <View style={{ flex: 1, minWidth: 0 }}>{nameText}</View>
+            {/* The face explains itself on tap without opening the row */}
+            <View onClick={event => event.stopPropagation()}>{face}</View>
+          </View>
+          {figures}
+          <View style={{ position: 'relative', justifyContent: 'center' }}>
+            {rail}
+            <PaceLines todayFraction={todayFraction} scale={scale} />
+          </View>
         </View>
-        {figures}
-        <View style={{ position: 'relative', justifyContent: 'center' }}>
-          {rail}
-          <PaceLines todayFraction={todayFraction} scale={scale} />
-        </View>
-      </View>
+        {transactions}
+      </>
     );
   }
 
   return (
-    <View
-      style={{
-        display: 'grid',
-        gridTemplateColumns: trackGridColumns,
-        alignItems: 'stretch',
-        columnGap: 20,
-        minHeight: 48,
-        flexShrink: 0,
-        paddingInline: 20,
-        borderTop: `1px solid ${theme.tableBorder}`,
-      }}
-    >
-      <View style={{ justifyContent: 'center', minWidth: 0 }}>{nameText}</View>
+    <>
       <View
+        {...toggle}
         style={{
-          position: 'relative',
-          justifyContent: 'center',
-          gap: 4,
-          paddingBlock: 7,
+          ...rowHover,
+          display: 'grid',
+          gridTemplateColumns: trackGridColumns,
+          alignItems: 'stretch',
+          columnGap: 20,
+          minHeight: 48,
+          flexShrink: 0,
+          paddingInline: 20,
+          borderTop: `1px solid ${theme.tableBorder}`,
         }}
       >
-        <PaceLines todayFraction={todayFraction} scale={scale} />
-        {figures}
-        <View style={{ position: 'relative' }}>{rail}</View>
+        <View style={{ justifyContent: 'center', minWidth: 0 }}>
+          {nameText}
+        </View>
+        <View
+          style={{
+            position: 'relative',
+            justifyContent: 'center',
+            gap: 4,
+            paddingBlock: 7,
+          }}
+        >
+          <PaceLines todayFraction={todayFraction} scale={scale} />
+          {figures}
+          <View style={{ position: 'relative' }}>{rail}</View>
+        </View>
+        <View
+          style={{ justifyContent: 'center', alignItems: 'center' }}
+          onClick={event => event.stopPropagation()}
+        >
+          {face}
+        </View>
       </View>
-      <View style={{ justifyContent: 'center', alignItems: 'center' }}>
-        {face}
-      </View>
-    </View>
+      {transactions}
+    </>
   );
 }

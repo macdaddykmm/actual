@@ -31,6 +31,7 @@ import { EnableBankingCallback } from './EnableBankingCallback';
 import { FeatureErrorFallback } from './FeatureErrorFallback';
 import { GlobalKeys } from './GlobalKeys';
 import { Guide } from './guide/Guide';
+import { GuideTransactionEntry } from './guide/GuideTransactionEntry';
 import { MobileBankSyncAccountEditPage } from './mobile/banksync/MobileBankSyncAccountEditPage';
 import { MobileNavTabs } from './mobile/MobileNavTabs';
 import { TransactionEdit } from './mobile/transactions/TransactionEdit';
@@ -275,6 +276,18 @@ export function FinancesApp() {
                           resetKeys={[location.pathname]}
                         >
                           <Guide />
+                        </ErrorBoundary>
+                      }
+                    />
+
+                    <Route
+                      path="/guide/transactions/:transactionId"
+                      element={
+                        <ErrorBoundary
+                          FallbackComponent={FeatureErrorFallback}
+                          resetKeys={[location.pathname]}
+                        >
+                          <GuideTransactionEntry />
                         </ErrorBoundary>
                       }
                     />

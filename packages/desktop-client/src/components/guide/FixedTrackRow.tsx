@@ -26,6 +26,7 @@ export function FixedTrackRow({
 
   return (
     <TrackRowLayout
+      categoryId={row.id}
       name={row.name}
       isNarrow={isNarrow}
       todayFraction={todayFraction}

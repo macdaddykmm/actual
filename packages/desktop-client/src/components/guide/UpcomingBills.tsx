@@ -1,6 +1,8 @@
 import React from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
+import { Button } from '@actual-app/components/button';
+import { SvgAdd } from '@actual-app/components/icons/v1';
 import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
@@ -11,10 +13,12 @@ import type { TransObjectLiteral } from '@actual-app/core/types/util';
 
 import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
+import { useNavigate } from '#hooks/useNavigate';
 
 import { GuideSection } from './GuideSection';
 import { TrackMessage } from './TrackMessage';
 import { getUpcomingBills } from './upcoming';
+import type { UpcomingBill } from './upcoming';
 import { useGuideMoney } from './useGuideMoney';
 import { usePaymentText } from './usePaymentText';
 
@@ -24,15 +28,33 @@ type UpcomingBillsProps = {
 };
 
 /**
- * The bills the money on hand has to cover before the next paycheck
+ * The bills the money on hand has to cover before the next paycheck, each
+ * with a shortcut to entering it
  */
 export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
   const { t } = useTranslation();
   const money = useGuideMoney();
   const { day } = usePaymentText();
+  const navigate = useNavigate();
 
   const { bills, until } = getUpcomingBills(track, monthUtils.currentDay());
   const untilDay = until ? day(until) : '';
+
+  // Opens the new-transaction form with the bill filled in, to check and
+  // save; the schedule's rule then links the transaction to the bill
+  const newTransaction = (bill: UpcomingBill) => {
+    const params = new URLSearchParams({
+      date: bill.date,
+      amount: (bill.amount / 100).toFixed(2),
+    });
+    if (bill.payeeName) params.set('payee', bill.payeeName);
+    if (bill.accountName) params.set('account', bill.accountName);
+    if (bill.categoryName) params.set('category', bill.categoryName);
+    // Phones have the form at its usual place; wide screens get Hub's copy
+    void navigate(
+      `${isNarrow ? '' : '/guide'}/transactions/new?${params.toString()}`,
+    );
+  };
   return (
     <GuideSection
       isNarrow={isNarrow}
@@ -157,6 +179,23 @@ export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
                     <FinancialText>{money(bill.amount)}</FinancialText>
                   </PrivacyFilter>
                 </Text>
+                <Button
+                  variant="bare"
+                  onPress={() => newTransaction(bill)}
+                  aria-label={t('New transaction for {{name}}', {
+                    name: bill.name,
+                  })}
+                  style={{
+                    flexShrink: 0,
+                    gap: 5,
+                    padding: isNarrow ? 6 : '4px 8px',
+                    fontSize: 13,
+                    color: theme.pageTextLink,
+                  }}
+                >
+                  <SvgAdd aria-hidden width={11} height={11} />
+                  {!isNarrow && <Trans>New transaction</Trans>}
+                </Button>
               </View>
             );
           })}

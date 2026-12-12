@@ -53,6 +53,10 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
   const [isSaving, setIsSaving] = useState(false);
   // Rows set aside for now; the suggestions pass their share to the rest
   const [skipped, setSkipped] = useState<string[]>([]);
+  // Plan walks through one step at a time: all start closed, and finishing
+  // one opens the next
+  const [openStep, setOpenStep] = useState<PlanTierId | null>(null);
+  const [doneSteps, setDoneSteps] = useState<PlanTierId[]>([]);
 
   // Track mode can send you straight to the bills without a category
   const unplacedRef = useRef<HTMLDivElement>(null);
@@ -200,6 +204,15 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
 
   const isAllPlanned = track.income.toBudget <= 0 && entered === 0;
 
+  // The steps shown, in order: a tier with nothing in it is left out, except
+  // the rest of the month on wide screens, which offers to add envelopes
+  const steps = PLAN_TIER_ORDER.filter(tier => {
+    const hasNeeds = needs.some(need => need.tier === tier);
+    const showsEmpty = tier === 'rest' && restNeeds.length > 0 && !isNarrow;
+    return hasNeeds || showsEmpty;
+  });
+  const nextStep = steps.find(tier => !doneSteps.includes(tier)) ?? null;
+
   return (
     <View
       style={{
@@ -240,6 +253,8 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
             // Start over: nothing entered and nothing skipped
             setValues({});
             setSkipped([]);
+            setOpenStep(null);
+            setDoneSteps([]);
           }}
           onSave={() => void save()}
           isNarrow={isNarrow}
@@ -267,17 +282,31 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
           <Trans>Every envelope holds what this month's plan asks of it.</Trans>
         </TrackMessage>
       ) : (
-        PLAN_TIER_ORDER.map(tier => {
+        steps.map((tier, index) => {
           const tierNeeds = needs.filter(need => need.tier === tier);
           const isRest = tier === 'rest';
-          // Phones list only what's picked, with no empty-list prompt
-          const showsEmpty = isRest && restNeeds.length > 0 && !isNarrow;
-          if (tierNeeds.length === 0 && !showsEmpty) {
-            return null;
-          }
+          const following = steps[index + 1];
           return (
             <PlanTier
               key={tier}
+              step={index + 1}
+              isOpen={openStep === tier}
+              isDone={doneSteps.includes(tier)}
+              isNext={openStep === null && nextStep === tier}
+              onToggle={() =>
+                setOpenStep(current => (current === tier ? null : tier))
+              }
+              onDone={() => {
+                setDoneSteps(current =>
+                  current.includes(tier) ? current : [...current, tier],
+                );
+                setOpenStep(
+                  following && !doneSteps.includes(following)
+                    ? following
+                    : null,
+                );
+              }}
+              nextTitle={following && tiers[following].title}
               title={tiers[tier].title}
               subtitle={tiers[tier].subtitle}
               aside={

@@ -55,6 +55,9 @@ export type SyncedPrefs = Partial<
     // section's legend is hidden (unset means shown)
     | 'guide.showProjections'
     | 'guide.hideLegends'
+    // Whether Flexible and Fixed spending mark paycheck days with green
+    // notches ('true' or 'false'; unset means hidden)
+    | 'guide.showPaydays'
     // Plan mode: whether savings suggestions take only this paycheck's share
     // of each fund's month ('true' or 'false'; unset means on)
     | 'guide.proportionalSavings'

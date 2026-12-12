@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 
 import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
@@ -86,11 +86,6 @@ export function IncomeTrack({ track, progress, isNarrow }: IncomeTrackProps) {
       isNarrow
       todayFraction={progress.position}
       scale={1}
-      headings={[
-        <Trans key="received">Received</Trans>,
-        <Trans key="expected">Still expected</Trans>,
-        <Trans key="total">This month</Trans>,
-      ]}
       groups={[
         {
           id: 'income',

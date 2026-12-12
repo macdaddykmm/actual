@@ -6,6 +6,8 @@ import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import type { GuideTrack } from '@actual-app/core/server/guide/track';
 
+import { useTrackSettings } from '#hooks/useTrackSettings';
+
 import { GuideSection } from './GuideSection';
 import { getPaceRow, getPaceScale } from './pace';
 import type { MonthProgress } from './pace';
@@ -44,7 +46,14 @@ export function FlexibleGlance({
   isNarrow,
 }: FlexibleGlanceProps) {
   const today = `${scrub.month}-${String(scrub.today).padStart(2, '0')}`;
-  const incomeMarks = useIncomeMarks(track, progress.daysInMonth, date, today);
+  const allIncomeMarks = useIncomeMarks(
+    track,
+    progress.daysInMonth,
+    date,
+    today,
+  );
+  const { showPaydays } = useTrackSettings();
+  const incomeMarks = showPaydays ? allIncomeMarks : [];
   const allGroups = track.groups.map(group => ({
     id: group.id,
     name: group.name,
@@ -78,6 +87,7 @@ export function FlexibleGlance({
             groups={allGroups}
             selectedIds={groupIds}
             onChange={setGroupIds}
+            hasPaydaysOption
           />
         )
       }
