@@ -3,7 +3,6 @@ import React from 'react';
 import { theme } from '@actual-app/components/theme';
 
 import type { FixedRow } from './fixed';
-import { FixedIndicator } from './FixedIndicator';
 import { PaceRowFigures } from './PaceRowFigures';
 import { PaymentTimeline } from './PaymentTimeline';
 import { TrackRowLayout } from './TrackRowLayout';
@@ -46,7 +45,8 @@ export function FixedTrackRow({
           describe={describe}
         />
       }
-      face={<FixedIndicator row={row} />}
+      // No face here: the payment marks on the rail say how it stands
+      face={null}
     />
   );
 }

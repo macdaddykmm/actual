@@ -43,7 +43,7 @@ const buttonClassName = ({
     },
   });
 
-/** Switches Finance Hub between planning, tracking and reviewing the month */
+/** Switches Hub between planning, tracking and reviewing the month */
 export function GuideModeSwitch({
   mode,
   onChange,
@@ -53,7 +53,7 @@ export function GuideModeSwitch({
 
   return (
     <ToggleButtonGroup
-      aria-label={t('Finance Hub mode')}
+      aria-label={t('Hub mode')}
       selectionMode="single"
       disallowEmptySelection
       selectedKeys={[mode]}

@@ -2,12 +2,11 @@ import React, { useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { Button } from '@actual-app/components/button';
-import { SvgCheveronDown } from '@actual-app/components/icons/v1';
+import { SvgCog } from '@actual-app/components/icons/v1';
 import { Popover } from '@actual-app/components/popover';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
-import type { TransObjectLiteral } from '@actual-app/core/types/util';
 
 import { LabeledCheckbox } from '#components/forms/LabeledCheckbox';
 
@@ -36,24 +35,14 @@ export function TrackedGroupsButton({
       <Button
         ref={triggerRef}
         variant="bare"
-        aria-label={t('Choose the groups to track')}
-        onPress={() => setIsOpen(true)}
-        style={{
-          gap: 4,
-          padding: '4px 8px',
-          fontSize: 13,
-          color: theme.pageTextLight,
-        }}
-      >
-        {count === groups.length ? (
-          <Trans>All groups</Trans>
-        ) : (
-          <Trans>
-            {{ count } as TransObjectLiteral} of{' '}
-            {{ total } as TransObjectLiteral} groups
-          </Trans>
+        aria-label={t(
+          'Choose the groups to track ({{count}} of {{total}} shown)',
+          { count, total },
         )}
-        <SvgCheveronDown aria-hidden width={10} height={10} />
+        onPress={() => setIsOpen(true)}
+        style={{ padding: 6, color: theme.pageTextLight }}
+      >
+        <SvgCog aria-hidden width={15} height={15} />
       </Button>
       <Popover
         triggerRef={triggerRef}

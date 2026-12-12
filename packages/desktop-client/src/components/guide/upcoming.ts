@@ -21,8 +21,8 @@ export function getNextIncomeDate(track: GuideTrack, today: string) {
 }
 
 /**
- * Bills not paid yet that come due before the next income arrives, overdue
- * ones included, soonest first
+ * Bills not paid or skipped yet that come due before the next income
+ * arrives, overdue ones included, soonest first
  */
 export function getUpcomingBills(
   track: GuideTrack,
@@ -49,7 +49,10 @@ export function getUpcomingBills(
   ];
 
   const bills = withCategory
-    .filter(payment => !payment.isPaid && payment.date <= lastDay)
+    .filter(
+      payment =>
+        !payment.isPaid && !payment.isSkipped && payment.date <= lastDay,
+    )
     .map(payment => ({ ...payment, isOverdue: payment.date < today }))
     .sort((a, b) => a.date.localeCompare(b.date));
   return { bills, until };

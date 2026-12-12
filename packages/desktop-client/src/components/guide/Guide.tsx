@@ -15,7 +15,7 @@ import { ReviewView } from './ReviewView';
 import { TrackSettingsButton } from './TrackSettingsButton';
 import { TrackView } from './TrackView';
 
-/** Finance Hub (Guide in the code): plan the month, then track it */
+/** Hub (Guide in the code): plan the month, then track it */
 export function Guide() {
   const { t } = useTranslation();
   const { isNarrowWidth } = useResponsive();
@@ -37,7 +37,7 @@ export function Guide() {
     <Page
       header={
         isNarrowWidth ? (
-          <MobilePageHeader title={t('Finance Hub')} />
+          <MobilePageHeader title={t('Hub')} />
         ) : (
           <View
             style={{
@@ -48,7 +48,7 @@ export function Guide() {
               marginRight: 20,
             }}
           >
-            <PageHeader title={t('Finance Hub')} />
+            <PageHeader title={t('Hub')} />
             {modeSwitch}
           </View>
         )

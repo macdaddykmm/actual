@@ -37,6 +37,17 @@ function track(payments: GuidePayment[], unmatched: GuidePayment[] = []) {
 }
 
 describe('getUpcomingBills', () => {
+  it('leaves out bills skipped with "Skip next date"', () => {
+    const { bills } = getUpcomingBills(
+      track([
+        bill({ scheduleId: 'skipped', date: '2026-12-03', isSkipped: true }),
+        bill({ scheduleId: 'due', date: '2026-12-08' }),
+      ]),
+      '2026-12-05',
+    );
+    expect(bills.map(b => b.scheduleId)).toEqual(['due']);
+  });
+
   it('lists unpaid bills due before the next income, overdue ones first', () => {
     const { bills, until } = getUpcomingBills(
       track(

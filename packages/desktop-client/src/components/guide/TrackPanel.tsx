@@ -19,10 +19,14 @@ export type TrackPanelGroup = {
   /** The group's main total at the right, on narrow screens */
   total: ReactNode;
   rows: ReactNode;
+  /** Leave out the group's header row, for a panel of a single row */
+  isHeaderHidden?: boolean;
 };
 
 type TrackPanelProps = {
   headings: [ReactNode, ReactNode, ReactNode];
+  /** The heading over the names column; "Category" unless given */
+  nameHeading?: ReactNode;
   groups: TrackPanelGroup[];
   /** Where today falls on the rails, from 0 to 1; 0 hides the today line */
   todayFraction: number;
@@ -44,6 +48,7 @@ const headerText = {
 /** A bordered panel of category rows, grouped, under shared headings */
 export function TrackPanel({
   headings,
+  nameHeading,
   groups,
   todayFraction,
   scale,
@@ -90,7 +95,7 @@ export function TrackPanel({
               lineHeight: `${HEADINGS_HEIGHT}px`,
             }}
           >
-            <Trans>Category</Trans>
+            {nameHeading ?? <Trans>Category</Trans>}
           </Text>
           <View style={{ position: 'relative' }}>
             <PaceAxisLabels
@@ -107,7 +112,7 @@ export function TrackPanel({
 
       {groups.map(group => (
         <View key={group.id}>
-          {isNarrow ? (
+          {group.isHeaderHidden ? null : isNarrow ? (
             <View
               style={{
                 flexDirection: 'row',

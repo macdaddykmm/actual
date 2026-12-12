@@ -1,22 +1,16 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
-import { Button } from '@actual-app/components/button';
-import { AnimatedLoading } from '@actual-app/components/icons/AnimatedLoading';
-import { SvgArrowOutlineRight } from '@actual-app/components/icons/v1';
 import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
-import { Tooltip } from '@actual-app/components/tooltip';
 import { View } from '@actual-app/components/view';
-import { send } from '@actual-app/core/platform/client/connection';
 import type { GuideTrack } from '@actual-app/core/server/guide/track';
 import * as monthUtils from '@actual-app/core/shared/months';
 import type { TransObjectLiteral } from '@actual-app/core/types/util';
 
 import { FinancialText } from '#components/FinancialText';
 import { PrivacyFilter } from '#components/PrivacyFilter';
-import { reloadGuideTrack } from '#hooks/useGuideTrack';
 
 import { GuideSection } from './GuideSection';
 import { TrackMessage } from './TrackMessage';
@@ -30,41 +24,15 @@ type UpcomingBillsProps = {
 };
 
 /**
- * The bills the money on hand has to cover before the next paycheck, each
- * with a way to record it as paid
+ * The bills the money on hand has to cover before the next paycheck
  */
 export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
   const { t } = useTranslation();
   const money = useGuideMoney();
   const { day } = usePaymentText();
-  const [postingId, setPostingId] = useState<string | null>(null);
-  const [failedId, setFailedId] = useState<string | null>(null);
 
   const { bills, until } = getUpcomingBills(track, monthUtils.currentDay());
   const untilDay = until ? day(until) : '';
-  // Bills are entered soonest first, so a later one waits for the one before
-  const firstOfSchedule = new Set(
-    bills
-      .filter(
-        (bill, index) =>
-          bills.findIndex(b => b.scheduleId === bill.scheduleId) === index,
-      )
-      .map(bill => `${bill.scheduleId}-${bill.date}`),
-  );
-
-  const enter = async (scheduleId: string, date: string) => {
-    setPostingId(scheduleId);
-    setFailedId(null);
-    try {
-      await send('guide/enter-bill', { scheduleId, date });
-      reloadGuideTrack();
-    } catch {
-      setFailedId(scheduleId);
-    } finally {
-      setPostingId(null);
-    }
-  };
-
   return (
     <GuideSection
       isNarrow={isNarrow}
@@ -102,7 +70,6 @@ export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
         >
           {bills.map((bill, index) => {
             const key = `${bill.scheduleId}-${bill.date}`;
-            const canEnter = bill.canPost && firstOfSchedule.has(key);
             return (
               <View
                 key={key}
@@ -148,10 +115,7 @@ export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
                     <Text
                       style={{
                         fontSize: 14,
-                        color:
-                          failedId === bill.scheduleId
-                            ? theme.errorText
-                            : theme.pageText,
+                        color: theme.pageText,
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
                         whiteSpace: 'nowrap',
@@ -178,12 +142,6 @@ export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
                           <Trans>Autopay</Trans>
                         </>
                       )}
-                      {failedId === bill.scheduleId && (
-                        <Text style={{ color: theme.errorText }}>
-                          {' · '}
-                          <Trans>Couldn't enter it, try again</Trans>
-                        </Text>
-                      )}
                     </Text>
                   </View>
                 )}
@@ -199,34 +157,6 @@ export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
                     <FinancialText>{money(bill.amount)}</FinancialText>
                   </PrivacyFilter>
                 </Text>
-                {/* A small forward arrow: record this one as paid */}
-                <View
-                  style={{
-                    width: isNarrow ? 24 : 28,
-                    flexShrink: 0,
-                    alignItems: 'flex-end',
-                  }}
-                >
-                  {canEnter && (
-                    <Tooltip content={t('Enter transaction')} placement="left">
-                      <Button
-                        variant="bare"
-                        onPress={() => void enter(bill.scheduleId, bill.date)}
-                        isDisabled={postingId !== null}
-                        aria-label={t('Enter a transaction for {{name}}', {
-                          name: bill.name,
-                        })}
-                        style={{ padding: 4, color: theme.pageTextLink }}
-                      >
-                        {postingId === bill.scheduleId ? (
-                          <AnimatedLoading width={16} height={16} />
-                        ) : (
-                          <SvgArrowOutlineRight width={16} height={16} />
-                        )}
-                      </Button>
-                    </Tooltip>
-                  )}
-                </View>
               </View>
             );
           })}

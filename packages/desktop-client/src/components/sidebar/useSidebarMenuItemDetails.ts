@@ -28,7 +28,7 @@ export function useSidebarMenuItemDetails(): Record<
   const { t } = useTranslation();
 
   return {
-    guide: { title: t('Finance Hub'), Icon: SvgDashboard },
+    guide: { title: t('Hub'), Icon: SvgDashboard },
     budget: { title: t('Budget'), Icon: SvgWallet },
     reports: { title: t('Reports'), Icon: SvgReports },
     schedules: { title: t('Schedules'), Icon: SvgCalendar3 },

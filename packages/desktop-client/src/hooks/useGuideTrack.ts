@@ -11,10 +11,11 @@ export type GuideTrackState =
   | { status: 'error' }
   | { status: 'ready'; track: GuideTrack };
 
-// Saves the templates written in category notes, so the plan uses the latest
+// Saves any templates changed in category notes, so the plan uses the
+// latest; when nothing changed it writes nothing, so nothing syncs or reloads
 async function storeNoteTemplates() {
   try {
-    await send('budget/store-note-templates');
+    await send('guide/refresh-note-templates');
   } catch {
     // The plan still works with the templates saved last time
   }

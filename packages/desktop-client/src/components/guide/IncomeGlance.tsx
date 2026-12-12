@@ -9,6 +9,7 @@ import { useLocale } from '#hooks/useLocale';
 
 import { GuideSection } from './GuideSection';
 import { IncomeSummary } from './IncomeSummary';
+import { IncomeTrack } from './IncomeTrack';
 import type { MonthProgress } from './pace';
 
 type IncomeGlanceProps = {
@@ -38,6 +39,7 @@ export function IncomeGlance({ track, progress, isNarrow }: IncomeGlanceProps) {
       {track.income && (
         <IncomeSummary income={track.income} isNarrow={isNarrow} />
       )}
+      <IncomeTrack track={track} progress={progress} isNarrow={isNarrow} />
     </GuideSection>
   );
 }

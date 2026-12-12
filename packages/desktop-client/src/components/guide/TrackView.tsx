@@ -61,8 +61,8 @@ export function TrackView({ isNarrow }: TrackViewProps) {
     content = (
       <TrackMessage>
         <Trans>
-          Finance Hub couldn't load this month. Try again after the budget
-          finishes syncing.
+          Hub couldn't load this month. Try again after the budget finishes
+          syncing.
         </Trans>
       </TrackMessage>
     );

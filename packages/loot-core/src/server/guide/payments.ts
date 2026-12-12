@@ -17,10 +17,20 @@ export type GuidePayment = {
   isPaid: boolean;
   /** When that transaction posted */
   paidOn: string | null;
+  /**
+   * Not paid, but the schedule has moved on past it: skipped with "Skip next
+   * date", so it's no longer coming
+   */
+  isSkipped?: boolean;
   /** Paid without the user doing anything: the schedule says so */
   isAutopay: boolean;
   /** The schedule names an account, so a transaction can be entered for it */
   canPost: boolean;
+  /** Who it's paid to, for filling in a new transaction */
+  payeeName?: string | null;
+  /** The account it's paid from, for filling in a new transaction */
+  accountId?: string | null;
+  accountName?: string | null;
 };
 
 export type GuideMonthPayments = {
@@ -79,20 +89,20 @@ export async function getMonthPayments(
 
   const categoryFor = await getScheduleCategories(outgoing);
 
-  // Unnamed schedules go by their payee
-  const unnamedPayees = [
-    ...new Set(
-      outgoing.filter(s => !s.name && s._payee).map(s => s._payee as string),
-    ),
+  // Each schedule's payee: unnamed schedules go by it, and a new
+  // transaction for a bill starts with it
+  const payeeIds = [
+    ...new Set(outgoing.filter(s => s._payee).map(s => s._payee as string)),
   ];
   const payeeNames = new Map<string, string>();
-  if (unnamedPayees.length > 0) {
+  if (payeeIds.length > 0) {
     const rows = await db.all<{ id: string; name: string }>(
-      `SELECT id, name FROM payees WHERE id IN (${unnamedPayees.map(() => '?').join(',')})`,
-      unnamedPayees,
+      `SELECT id, name FROM payees WHERE id IN (${payeeIds.map(() => '?').join(',')})`,
+      payeeIds,
     );
     for (const row of rows) payeeNames.set(row.id, row.name);
   }
+  const accountNames = new Map(accounts.map(a => [a.id, a.name]));
 
   const byCategory = new Map<CategoryEntity['id'], GuidePayment[]>();
   const unmatched: GuidePayment[] = [];
@@ -118,8 +128,17 @@ export async function getMonthPayments(
         amount: -getScheduledAmount(schedule._amount),
         isPaid: paid.has(date),
         paidOn: paid.get(date) ?? null,
+        isSkipped:
+          !paid.has(date) && !!schedule.next_date && date < schedule.next_date,
         isAutopay: schedule.posts_transaction || /autopay/i.test(name),
         canPost: !!schedule._account,
+        payeeName: schedule._payee
+          ? (payeeNames.get(schedule._payee) ?? null)
+          : null,
+        accountId: schedule._account ?? null,
+        accountName: schedule._account
+          ? (accountNames.get(schedule._account) ?? null)
+          : null,
       };
       const categoryId = categoryFor.get(schedule.id);
       if (categoryId) {

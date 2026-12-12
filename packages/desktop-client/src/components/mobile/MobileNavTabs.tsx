@@ -95,7 +95,7 @@ export function MobileNavTabs() {
     ...(isGuideEnabled
       ? [
           {
-            name: t('Finance Hub'),
+            name: t('Hub'),
             path: '/guide',
             style: navTabStyle,
             Icon: SvgDashboard,

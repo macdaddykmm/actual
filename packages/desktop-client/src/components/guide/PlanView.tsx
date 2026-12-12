@@ -35,8 +35,8 @@ export function PlanView({ isNarrow }: PlanViewProps) {
     return (
       <TrackMessage>
         <Trans>
-          Finance Hub couldn't load this month. Try again after the budget
-          finishes syncing.
+          Hub couldn't load this month. Try again after the budget finishes
+          syncing.
         </Trans>
       </TrackMessage>
     );
