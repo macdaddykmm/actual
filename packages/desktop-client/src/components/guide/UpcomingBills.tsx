@@ -24,6 +24,8 @@ import { usePaymentText } from './usePaymentText';
 
 type UpcomingBillsProps = {
   track: GuideTrack;
+  /** Shows only the summary line, which calls this when pressed */
+  onOpen?: () => void;
   isNarrow: boolean;
 };
 
@@ -31,7 +33,7 @@ type UpcomingBillsProps = {
  * The bills the money on hand has to cover before the next paycheck, each
  * with a shortcut to entering it
  */
-export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
+export function UpcomingBills({ track, onOpen, isNarrow }: UpcomingBillsProps) {
   const { t } = useTranslation();
   const money = useGuideMoney();
   const { day } = usePaymentText();
@@ -60,6 +62,7 @@ export function UpcomingBills({ track, isNarrow }: UpcomingBillsProps) {
   return (
     <GuideSection
       isNarrow={isNarrow}
+      onOpen={onOpen}
       title={<Trans>Upcoming bills</Trans>}
       summary={{
         value: money(billsTotal),

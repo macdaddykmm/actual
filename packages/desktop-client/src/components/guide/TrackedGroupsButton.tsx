@@ -20,7 +20,7 @@ type TrackedGroupsButtonProps = {
   hasPaydaysOption?: boolean;
 };
 
-/** Picks which category groups the Track view follows */
+/** Picks which category groups a section follows */
 export function TrackedGroupsButton({
   groups,
   selectedIds,

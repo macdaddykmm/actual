@@ -28,6 +28,8 @@ type SavingsGlanceProps = {
   track: GuideTrack;
   /** Explain the marks above the panel */
   showLegend: boolean;
+  /** Shows only the summary line, which calls this when pressed */
+  onOpen?: () => void;
   isNarrow: boolean;
 };
 
@@ -49,6 +51,7 @@ const swatch = (background: string) => (
 export function SavingsGlance({
   track,
   showLegend,
+  onOpen,
   isNarrow,
 }: SavingsGlanceProps) {
   const money = useGuideMoney();
@@ -100,6 +103,7 @@ export function SavingsGlance({
   return (
     <GuideSection
       isNarrow={isNarrow}
+      onOpen={onOpen}
       title={<Trans>Savings</Trans>}
       summary={{
         value: money(added),

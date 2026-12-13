@@ -279,7 +279,7 @@ export function ExperimentalFeatures() {
         flag="guide"
         subFeatures={guideEnabled && <HubTrackSettings />}
       >
-        <Trans>Hub (plan your month, then track it)</Trans>
+        <Trans>Hub (your month at a glance)</Trans>
       </FeatureToggle>
       {isUsingServer && (
         <FeatureToggle

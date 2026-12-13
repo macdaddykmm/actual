@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router';
 
@@ -12,13 +12,10 @@ import { useFeatureFlag } from '#hooks/useFeatureFlag';
 import { useLocalPref } from '#hooks/useLocalPref';
 
 import { GuideModeSwitch, NARROW_MODE_BAR_HEIGHT } from './GuideModeSwitch';
-import type { GuideMode } from './GuideModeSwitch';
-import { PlanView } from './PlanView';
-import { ReviewView } from './ReviewView';
-import { TrackView } from './TrackView';
+import { GuideView } from './GuideView';
+import { getGuideMode, GUIDE_MODES } from './modes';
+import type { GuideMode } from './modes';
 import { useModeSwipe } from './useModeSwipe';
-
-const MODE_ORDER: GuideMode[] = ['plan', 'track', 'review'];
 
 const slideIn = (from: number) =>
   keyframes({
@@ -26,19 +23,29 @@ const slideIn = (from: number) =>
     to: { opacity: 1, transform: 'translateX(0)' },
   });
 
-/** Hub (Guide in the code): plan the month, then track it */
+/** Hub (Guide in the code): the month at a glance, with a tab for each part */
 export function Guide() {
   const { t } = useTranslation();
   const { isNarrowWidth } = useResponsive();
   const isEnabled = useFeatureFlag('guide');
-  const [mode = 'track', setStoredMode] = useLocalPref('guide.mode');
+  const [storedMode, setStoredMode] = useLocalPref('guide.mode');
+  const mode = getGuideMode(storedMode);
+  const contentRef = useRef<HTMLDivElement>(null);
   // Which side the new mode slides in from on phones: 1 right, -1 left
   const [slideFrom, setSlideFrom] = useState(0);
   const setMode = (next: GuideMode) => {
     setSlideFrom(
-      Math.sign(MODE_ORDER.indexOf(next) - MODE_ORDER.indexOf(mode)),
+      Math.sign(GUIDE_MODES.indexOf(next) - GUIDE_MODES.indexOf(mode)),
     );
     setStoredMode(next);
+    // Each tab starts at its top, however far down the last one was
+    for (
+      let node: HTMLElement | null = contentRef.current;
+      node;
+      node = node.parentElement
+    ) {
+      node.scrollTop = 0;
+    }
   };
   const swipe = useModeSwipe(mode, setMode);
 
@@ -46,14 +53,12 @@ export function Guide() {
     return <Navigate to="/budget" replace />;
   }
 
-  const modeSwitch = <GuideModeSwitch mode={mode} onChange={setMode} />;
+  const modeSwitch = (
+    <GuideModeSwitch mode={mode} onChange={setMode} isNarrow={isNarrowWidth} />
+  );
 
-  const views = (
-    <>
-      {mode === 'plan' && <PlanView isNarrow={isNarrowWidth} />}
-      {mode === 'track' && <TrackView isNarrow={isNarrowWidth} />}
-      {mode === 'review' && <ReviewView isNarrow={isNarrowWidth} />}
-    </>
+  const view = (
+    <GuideView mode={mode} onModeChange={setMode} isNarrow={isNarrowWidth} />
   );
 
   return (
@@ -96,13 +101,19 @@ export function Guide() {
             borderBottom: `1px solid ${theme.tableBorder}`,
           }}
         >
-          <GuideModeSwitch mode={mode} onChange={setMode} style={{ flex: 1 }} />
+          <GuideModeSwitch
+            mode={mode}
+            onChange={setMode}
+            isNarrow
+            style={{ flex: 1 }}
+          />
         </View>
       )}
       {isNarrowWidth ? (
         // Swiping sideways anywhere here moves between the modes
         <View
           key={mode}
+          innerRef={contentRef}
           {...swipe}
           className={
             slideFrom === 0
@@ -116,10 +127,12 @@ export function Guide() {
           }
           style={{ flexGrow: 1, flexShrink: 0 }}
         >
-          {views}
+          {view}
         </View>
       ) : (
-        views
+        <View innerRef={contentRef} style={{ flexShrink: 0 }}>
+          {view}
+        </View>
       )}
     </Page>
   );

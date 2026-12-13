@@ -43,6 +43,8 @@ export function TrendTracks({
       todayFraction={todayFraction}
       // The whole width is the month
       scale={1}
+      // Each chart draws its own, so they stand apart
+      hasGroupLines={false}
       scrub={scrub}
       incomeMarks={incomeMarks}
       headings={[
@@ -84,8 +86,9 @@ export function TrendTracks({
                   categoryId={row.id}
                   name={row.name}
                   isNarrow={isNarrow}
-                  todayFraction={todayFraction}
+                  todayFraction={0}
                   scale={1}
+                  isRoomy
                   figures={
                     <TrendRowFigures
                       spent={row.spent}
@@ -99,6 +102,7 @@ export function TrendTracks({
                     <TrendChart
                       trend={trend}
                       plan={row.plan}
+                      todayFraction={todayFraction}
                       month={scrub.month}
                       daysInMonth={scrub.daysInMonth}
                     />

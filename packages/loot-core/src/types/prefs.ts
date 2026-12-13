@@ -128,8 +128,8 @@ export type LocalPrefs = Partial<{
   'budget.summaryCollapsed': boolean;
   'budget.showHiddenCategories': boolean;
   'budget.startMonth': string;
-  /** Whether Guide opens in Plan or Track mode */
-  'guide.mode': 'plan' | 'track' | 'review';
+  /** The tab Guide opens on */
+  'guide.mode': 'overview' | 'income' | 'bills' | 'spending' | 'savings';
   'flags.updateNotificationShownForVersion': string;
   'tour.introSeen': boolean;
   'schedules.showCompleted': boolean;

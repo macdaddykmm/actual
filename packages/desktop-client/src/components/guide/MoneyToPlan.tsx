@@ -81,7 +81,12 @@ export function MoneyToPlan({
     const card = cardRef.current;
     if (!card) return;
     const observer = new IntersectionObserver(
-      ([entry]) => setIsPinned(entry.intersectionRatio < 0.5),
+      // Only once it's gone off the top: it can also start below the fold
+      ([entry]) =>
+        setIsPinned(
+          entry.intersectionRatio < 0.5 &&
+            entry.boundingClientRect.top < window.innerHeight / 2,
+        ),
       { threshold: [0, 0.25, 0.5, 0.75, 1] },
     );
     observer.observe(card);

@@ -29,33 +29,20 @@ export function reloadGuideTrack() {
   for (const reload of reloaders) reload();
 }
 
-type Detail = 'plan' | 'track';
-
-// The last month loaded for each view, shown at once on the next visit while
-// it loads again; Track's has everything Plan needs, so Plan can start there
+// The last month loaded, shown at once on the next visit while it loads again
 const lastLoaded = new Map<string, GuideTrack>();
 
-function cached(key: string, detail: Detail): GuideTrackState {
-  const track =
-    lastLoaded.get(`${key}:${detail}`) ??
-    (detail === 'plan' ? lastLoaded.get(`${key}:track`) : undefined);
+function cached(key: string): GuideTrackState {
+  const track = lastLoaded.get(key);
   return track ? { status: 'ready', track } : { status: 'loading' };
 }
 
-/**
- * The month's plan, funding and spending per category, kept up to date.
- * 'plan' skips what only the Track view draws, so it loads faster.
- */
-export function useGuideTrack(
-  month: string,
-  detail: Detail = 'track',
-): GuideTrackState {
+/** The month's plan, funding and spending per category, kept up to date */
+export function useGuideTrack(month: string): GuideTrackState {
   // Per budget, so opening another budget never shows this one's numbers
   const [budgetId] = useMetadataPref('id');
   const key = `${budgetId}:${month}`;
-  const [state, setState] = useState<GuideTrackState>(() =>
-    cached(key, detail),
-  );
+  const [state, setState] = useState<GuideTrackState>(() => cached(key));
 
   useEffect(() => {
     let isCancelled = false;
@@ -63,9 +50,9 @@ export function useGuideTrack(
 
     async function load() {
       try {
-        const track = await send('guide/get-track', { month, detail });
+        const track = await send('guide/get-track', { month });
         if (isCancelled) return;
-        if (track) lastLoaded.set(`${key}:${detail}`, track);
+        if (track) lastLoaded.set(key, track);
         setState(
           track ? { status: 'ready', track } : { status: 'unavailable' },
         );
@@ -113,7 +100,7 @@ export function useGuideTrack(
       stopSync();
       stopCells();
     };
-  }, [month, detail, key]);
+  }, [month, key]);
 
   return state;
 }

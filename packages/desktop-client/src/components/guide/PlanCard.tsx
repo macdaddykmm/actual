@@ -9,7 +9,7 @@ type PlanCardProps = {
   style?: CSSProperties;
 };
 
-/** A bordered panel in Plan mode */
+/** A bordered panel for planning money */
 export function PlanCard({ children, style }: PlanCardProps) {
   return (
     <View

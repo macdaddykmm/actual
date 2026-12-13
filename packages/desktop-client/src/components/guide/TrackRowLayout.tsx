@@ -26,6 +26,8 @@ type TrackRowLayoutProps = {
   todayFraction: number;
   /** How far past the plan the shared scale reaches (1 = the plan) */
   scale: number;
+  /** More space around the row, for a chart rather than a bar */
+  isRoomy?: boolean;
   isNarrow: boolean;
 };
 
@@ -44,6 +46,7 @@ export function TrackRowLayout({
   details,
   todayFraction,
   scale,
+  isRoomy = false,
   isNarrow,
 }: TrackRowLayoutProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -110,9 +113,9 @@ export function TrackRowLayout({
         <View
           {...toggle}
           style={{
-            padding: '10px 14px 12px',
+            padding: isRoomy ? '14px 14px 18px' : '10px 14px 12px',
             flexShrink: 0,
-            gap: 4,
+            gap: isRoomy ? 6 : 4,
             borderTop: `1px solid ${theme.tableBorder}`,
             ...rowHover,
           }}
@@ -164,8 +167,8 @@ export function TrackRowLayout({
           style={{
             position: 'relative',
             justifyContent: 'center',
-            gap: 4,
-            paddingBlock: 7,
+            gap: isRoomy ? 6 : 4,
+            paddingBlock: isRoomy ? 16 : 7,
           }}
         >
           <PaceLines todayFraction={todayFraction} scale={scale} />

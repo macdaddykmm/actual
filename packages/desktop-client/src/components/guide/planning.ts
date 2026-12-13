@@ -10,7 +10,7 @@ export type PlanTierId =
   | 'spending'
   | 'rest';
 
-/** The space between the parts of Plan mode */
+/** The space between the parts of a plan */
 export function planGap(isNarrow: boolean) {
   return isNarrow ? 22 : 28;
 }

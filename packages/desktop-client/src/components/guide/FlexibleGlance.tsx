@@ -36,6 +36,8 @@ type FlexibleGlanceProps = {
   date: string;
   /** Explain the marks above the panel */
   showLegend: boolean;
+  /** Shows only the summary line, which calls this when pressed */
+  onOpen?: () => void;
   isNarrow: boolean;
 };
 
@@ -49,6 +51,7 @@ export function FlexibleGlance({
   scrub,
   date,
   showLegend,
+  onOpen,
   isNarrow,
 }: FlexibleGlanceProps) {
   const today = `${scrub.month}-${String(scrub.today).padStart(2, '0')}`;
@@ -119,6 +122,7 @@ export function FlexibleGlance({
   return (
     <GuideSection
       isNarrow={isNarrow}
+      onOpen={onOpen}
       title={<Trans>Flexible spending</Trans>}
       summary={{
         value: money(spent),

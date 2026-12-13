@@ -8,7 +8,7 @@ import { useTrackSettings } from '#hooks/useTrackSettings';
 
 import { SettingsRow } from './SettingsRow';
 
-/** Options for Hub's Track view, under Hub's experimental switch */
+/** Options for Hub's charts, under Hub's experimental switch */
 export function HubTrackSettings() {
   const { showProjections, showLegends, setShowProjections, setShowLegends } =
     useTrackSettings();
@@ -18,7 +18,7 @@ export function HubTrackSettings() {
       <SettingsRow
         isNested
         htmlFor="settings-hub-look-ahead"
-        title={<Trans>Track: look ahead</Trans>}
+        title={<Trans>Look ahead</Trans>}
         description={
           <Trans>
             Slide the Today tag past today to see expected income shared out and
@@ -37,7 +37,7 @@ export function HubTrackSettings() {
       <SettingsRow
         isNested
         htmlFor="settings-hub-hide-legends"
-        title={<Trans>Track: hide legends</Trans>}
+        title={<Trans>Hide legends</Trans>}
         description={
           <Trans>
             Leave out the key to the colors and marks above each section.

@@ -13,6 +13,8 @@ export type SummaryTone = 'neutral' | 'warn' | 'bad';
 export type SummaryFlag = {
   key: string;
   count: number;
+  /** Shown in place of the count, such as an amount of money */
+  shown?: string;
   tone: SummaryTone;
   /** One word after the count, such as "over" */
   word: string;
@@ -153,7 +155,8 @@ export function SectionSummary({
               ...styles.tnum,
             }}
           >
-            {flag.count} {flag.word}
+            <PrivacyFilter>{flag.shown ?? flag.count}</PrivacyFilter>{' '}
+            {flag.word}
           </Text>
         </View>
       ))}

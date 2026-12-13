@@ -1,9 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Trans } from 'react-i18next';
 
-import { Text } from '@actual-app/components/text';
-import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import { send } from '@actual-app/core/platform/client/connection';
 import type { GuideTrack } from '@actual-app/core/server/guide/track';
@@ -16,18 +14,15 @@ import type { TransObjectLiteral } from '@actual-app/core/types/util';
 
 import { useSyncedPref } from '#hooks/useSyncedPref';
 
-import { GlancePlaceholder } from './GlancePlaceholder';
 import { MoneyToPlan } from './MoneyToPlan';
 import { PlanCheckBack } from './PlanCheckBack';
 import { PlanFinish } from './PlanFinish';
-import { takePlanSection } from './planFocus';
 import { getPlanNeeds, PLAN_TIER_ORDER, planGap } from './planning';
 import type { PlanTierId } from './planning';
 import { PlanTier } from './PlanTier';
 import { ProportionalToggle } from './ProportionalToggle';
 import { RestCategoryPicker } from './RestCategoryPicker';
 import { TrackMessage } from './TrackMessage';
-import { UnmatchedPayments } from './UnmatchedPayments';
 import { usePaymentText } from './usePaymentText';
 import { useSectionGroups } from './useSectionGroups';
 
@@ -57,14 +52,6 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
   // one opens the next
   const [openStep, setOpenStep] = useState<PlanTierId | null>(null);
   const [doneSteps, setDoneSteps] = useState<PlanTierId[]>([]);
-
-  // Track mode can send you straight to the bills without a category
-  const unplacedRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (takePlanSection() === 'unplaced-bills') {
-      unplacedRef.current?.scrollIntoView({ block: 'start' });
-    }
-  }, []);
 
   const next = track.income.next;
   const nextIncomeDate =
@@ -202,7 +189,10 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
     },
   };
 
-  const isAllPlanned = track.income.toBudget <= 0 && entered === 0;
+  // Planning waits for money: without any, just say when to come back
+  if (track.income.toBudget <= 0 && entered === 0) {
+    return <PlanCheckBack track={track} />;
+  }
 
   // The steps shown, in order: a tier with nothing in it is left out, except
   // the rest of the month on wide screens, which offers to add envelopes
@@ -218,65 +208,33 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
       style={{
         flexShrink: 0,
         gap: planGap(isNarrow),
-        maxWidth: 1120,
-        paddingTop: isNarrow ? 12 : 20,
-        paddingBottom: isNarrow ? 120 : 40,
       }}
     >
-      {!isNarrow && (
-        <GlancePlaceholder title={<Trans>Monthly objectives</Trans>}>
-          <Trans>
-            A reminder of what you're working toward this month, kept at the top
-            of every plan.
-          </Trans>
-        </GlancePlaceholder>
-      )}
-      {isAllPlanned ? (
-        <PlanCheckBack track={track} />
-      ) : (
-        <MoneyToPlan
-          track={track}
-          entered={entered}
-          hasSuggestions={hasSuggestions}
-          canStartOver={entered !== 0 || skipped.length > 0}
-          isSaving={isSaving}
-          onFill={() =>
-            setValues(
-              Object.fromEntries(
-                needs
-                  .filter(need => need.suggested > 0)
-                  .map(need => [need.key, integerToCurrency(need.suggested)]),
-              ),
-            )
-          }
-          onClear={() => {
-            // Start over: nothing entered and nothing skipped
-            setValues({});
-            setSkipped([]);
-            setOpenStep(null);
-            setDoneSteps([]);
-          }}
-          onSave={() => void save()}
-          isNarrow={isNarrow}
-        />
-      )}
-      {isAllPlanned && needs.length > 0 && (
-        <Text style={{ fontSize: 12, color: theme.pageTextLight }}>
-          <Trans>What's still needed below waits for the next income.</Trans>
-        </Text>
-      )}
-      {!isNarrow && track.unmatchedPayments.length > 0 && (
-        <View
-          ref={unplacedRef}
-          // Clear of the pinned Ready to budget bar
-          style={{ scrollMarginTop: 72, flexShrink: 0 }}
-        >
-          <UnmatchedPayments
-            payments={track.unmatchedPayments}
-            isNarrow={isNarrow}
-          />
-        </View>
-      )}
+      <MoneyToPlan
+        track={track}
+        entered={entered}
+        hasSuggestions={hasSuggestions}
+        canStartOver={entered !== 0 || skipped.length > 0}
+        isSaving={isSaving}
+        onFill={() =>
+          setValues(
+            Object.fromEntries(
+              needs
+                .filter(need => need.suggested > 0)
+                .map(need => [need.key, integerToCurrency(need.suggested)]),
+            ),
+          )
+        }
+        onClear={() => {
+          // Start over: nothing entered and nothing skipped
+          setValues({});
+          setSkipped([]);
+          setOpenStep(null);
+          setDoneSteps([]);
+        }}
+        onSave={() => void save()}
+        isNarrow={isNarrow}
+      />
       {allNeeds.length === 0 ? (
         <TrackMessage>
           <Trans>Every envelope holds what this month's plan asks of it.</Trans>
@@ -383,7 +341,7 @@ export function PlanWorkspace({ track, isNarrow }: PlanWorkspaceProps) {
         })
       )}
       {/* Phones finish from the pinned bar */}
-      {!isAllPlanned && needs.length > 0 && !isNarrow && (
+      {needs.length > 0 && !isNarrow && (
         <PlanFinish
           entered={entered}
           available={track.income.toBudget}

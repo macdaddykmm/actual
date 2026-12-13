@@ -107,17 +107,9 @@ export type GuideTrack = {
  */
 export async function getGuideTrack({
   month,
-  detail = 'track',
 }: {
   month: string;
-  /**
-   * 'plan' leaves out what only the Track view draws (projections, money
-   * coming next paycheck, and spending and funding day by day), which is
-   * most of the work
-   */
-  detail?: 'plan' | 'track';
 }): Promise<GuideTrack | null> {
-  const isTrack = detail === 'track';
   if (isTrackingBudget()) {
     return null;
   }
@@ -138,14 +130,10 @@ export async function getGuideTrack({
   const income = await getIncome(month, sheetName, stillToFund);
   const payments = await getMonthPayments(month);
   const incomeMoments = await getIncomeMoments(month);
-  const projections = isTrack ? await getProjections(month) : [];
-  const comingSoon = isTrack
-    ? await getComingSoon(month, income.next, projections)
-    : {};
+  const projections = await getProjections(month);
+  const comingSoon = await getComingSoon(month, income.next, projections);
   const templates = await getCategoryTemplates();
-  const dailySpending = isTrack
-    ? await getDailySpending(month)
-    : new Map<CategoryEntity['id'], number[]>();
+  const dailySpending = await getDailySpending(month);
   const days = Number(monthUtils.lastDayOfMonth(month).slice(8));
 
   const result: GuideTrackGroup[] = [];
@@ -185,15 +173,10 @@ export async function getGuideTrack({
   }
 
   const allCategories = result.flatMap(group => group.categories);
-  const { byCategory: budgetedByDay, hasHistory } = isTrack
-    ? await getBudgetedByDay(
-        month,
-        new Map(allCategories.map(c => [c.id, c.budgeted])),
-      )
-    : {
-        byCategory: new Map<CategoryEntity['id'], number[]>(),
-        hasHistory: false,
-      };
+  const { byCategory: budgetedByDay, hasHistory } = await getBudgetedByDay(
+    month,
+    new Map(allCategories.map(c => [c.id, c.budgeted])),
+  );
   for (const category of allCategories) {
     // Carryover from last month stays as it is; only this month's budget moves
     const carried = category.funded - category.budgeted;

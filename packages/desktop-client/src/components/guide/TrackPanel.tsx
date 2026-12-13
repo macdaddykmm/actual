@@ -34,6 +34,8 @@ type TrackPanelProps = {
   todayFraction: number;
   /** How far past the plan the shared scale reaches (1 = the plan) */
   scale: number;
+  /** Draw the today line through the group headers, joining the rows' */
+  hasGroupLines?: boolean;
   /** Lets the "today" tag be dragged back to an earlier day */
   scrub?: DayScrub;
   /** Income arrived and expected, marked in the header */
@@ -54,6 +56,7 @@ export function TrackPanel({
   groups,
   todayFraction,
   scale,
+  hasGroupLines = true,
   scrub,
   incomeMarks,
   isNarrow,
@@ -151,7 +154,9 @@ export function TrackPanel({
                 {group.name}
               </Text>
               <View style={{ position: 'relative', justifyContent: 'center' }}>
-                <PaceLines todayFraction={todayFraction} scale={scale} />
+                {hasGroupLines && (
+                  <PaceLines todayFraction={todayFraction} scale={scale} />
+                )}
                 {group.figures}
               </View>
               <View />

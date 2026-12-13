@@ -1,12 +1,13 @@
 import React from 'react';
 import type { CSSProperties } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 
 import { theme } from '@actual-app/components/theme';
 import { css } from '@emotion/css';
 
-export type GuideMode = 'plan' | 'track' | 'review';
+import { GUIDE_MODES } from './modes';
+import type { GuideMode } from './modes';
 
 /** Height of the bar pinned at the top on phones that holds the switch */
 export const NARROW_MODE_BAR_HEIGHT = 52;
@@ -14,20 +15,22 @@ export const NARROW_MODE_BAR_HEIGHT = 52;
 type GuideModeSwitchProps = {
   mode: GuideMode;
   onChange: (mode: GuideMode) => void;
+  isNarrow: boolean;
   style?: CSSProperties;
 };
 
-const buttonClassName = ({
-  isSelected,
-  isFocusVisible,
-}: {
-  isSelected: boolean;
-  isFocusVisible: boolean;
-}) =>
+type ButtonState = { isSelected: boolean; isFocusVisible: boolean };
+
+const buttonClassName = (
+  { isSelected, isFocusVisible }: ButtonState,
+  isNarrow: boolean,
+) =>
   css({
-    flex: 1,
-    minWidth: 70,
-    padding: '5px 14px',
+    // Shares the width out by each name's length, so all five fit on phones
+    flex: '1 1 auto',
+    minWidth: isNarrow ? 0 : 70,
+    padding: isNarrow ? '5px 4px' : '5px 14px',
+    whiteSpace: 'nowrap',
     border: 0,
     borderRadius: 4,
     fontSize: 13,
@@ -46,13 +49,21 @@ const buttonClassName = ({
     },
   });
 
-/** Switches Hub between planning, tracking and reviewing the month */
+/** Hub's tabs: the overview, then each part of the month */
 export function GuideModeSwitch({
   mode,
   onChange,
+  isNarrow,
   style,
 }: GuideModeSwitchProps) {
   const { t } = useTranslation();
+  const names: Record<GuideMode, string> = {
+    overview: t('Overview'),
+    income: t('Income'),
+    bills: t('Bills'),
+    spending: t('Spending'),
+    savings: t('Savings'),
+  };
 
   return (
     <ToggleButtonGroup
@@ -62,9 +73,8 @@ export function GuideModeSwitch({
       selectedKeys={[mode]}
       onSelectionChange={keys => {
         const [next] = [...keys];
-        if (next === 'plan' || next === 'track' || next === 'review') {
-          onChange(next);
-        }
+        const picked = GUIDE_MODES.find(id => id === next);
+        if (picked) onChange(picked);
       }}
       className={css({
         display: 'flex',
@@ -76,15 +86,15 @@ export function GuideModeSwitch({
       })}
       style={style}
     >
-      <ToggleButton id="plan" className={buttonClassName}>
-        <Trans>Plan</Trans>
-      </ToggleButton>
-      <ToggleButton id="track" className={buttonClassName}>
-        <Trans>Track</Trans>
-      </ToggleButton>
-      <ToggleButton id="review" className={buttonClassName}>
-        <Trans>Review</Trans>
-      </ToggleButton>
+      {GUIDE_MODES.map(id => (
+        <ToggleButton
+          key={id}
+          id={id}
+          className={state => buttonClassName(state, isNarrow)}
+        >
+          {names[id]}
+        </ToggleButton>
+      ))}
     </ToggleButtonGroup>
   );
 }

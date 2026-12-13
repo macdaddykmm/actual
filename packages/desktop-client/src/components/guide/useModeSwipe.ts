@@ -1,9 +1,8 @@
 import { useRef } from 'react';
 import type { TouchEvent } from 'react';
 
-import type { GuideMode } from './GuideModeSwitch';
-
-const MODES: GuideMode[] = ['plan', 'track', 'review'];
+import { GUIDE_MODES } from './modes';
+import type { GuideMode } from './modes';
 
 // A swipe is a quick, mostly sideways move of at least this far
 const MIN_DISTANCE = 70;
@@ -65,9 +64,9 @@ export function useModeSwipe(
     ) {
       return;
     }
-    const next = MODES.indexOf(mode) + (dx < 0 ? 1 : -1);
-    if (next >= 0 && next < MODES.length) {
-      onChange(MODES[next]);
+    const next = GUIDE_MODES.indexOf(mode) + (dx < 0 ? 1 : -1);
+    if (next >= 0 && next < GUIDE_MODES.length) {
+      onChange(GUIDE_MODES[next]);
     }
   };
 

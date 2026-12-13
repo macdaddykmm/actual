@@ -15,9 +15,9 @@ import { useLocale } from '#hooks/useLocale';
 import type { SpendingTrend, TrendPoint } from './trend';
 import { useGuideMoney } from './useGuideMoney';
 
-const CHART_HEIGHT = 56;
+const CHART_HEIGHT = 64;
 // Room for the line's own thickness and the end dot
-const EDGE = 5;
+const EDGE = 8;
 
 export const TREND_DOTS = '1 5';
 export const PLAN_DASHES = '6 4';
@@ -29,6 +29,8 @@ export function getTrendColor(trend: Pick<SpendingTrend, 'overBy'>) {
 type TrendChartProps = {
   trend: SpendingTrend;
   plan: number;
+  /** Where the shown day falls across the chart, from 0 to 1 */
+  todayFraction: number;
   /** The month shown, as yyyy-MM */
   month: string;
   daysInMonth: number;
@@ -36,12 +38,13 @@ type TrendChartProps = {
 
 /**
  * A category's spending through the month, adding up day by day, with a
- * dotted line for where it's heading and a dashed one for the plan. Days
- * fall where the panel's "today" line expects them.
+ * dotted line for where it's heading and a dashed one for the plan. Each has
+ * its own frame; days fall under the panel's "today" tag.
  */
 export function TrendChart({
   trend,
   plan,
+  todayFraction,
   month,
   daysInMonth,
 }: TrendChartProps) {
@@ -81,7 +84,7 @@ export function TrendChart({
         margin: -4,
         borderRadius: 4,
         backgroundColor: color,
-        boxShadow: `0 0 0 2px ${theme.tableBackground}`,
+        boxShadow: `0 0 0 2px ${theme.tableRowHeaderBackground}`,
       }}
     />
   );
@@ -129,8 +132,28 @@ export function TrendChart({
       }
       onPointerMove={onPointerMove}
       onPointerLeave={() => setHoveredDay(null)}
-      style={{ position: 'relative', height: CHART_HEIGHT, width: '100%' }}
+      style={{
+        position: 'relative',
+        height: CHART_HEIGHT,
+        width: '100%',
+        borderRadius: 4,
+        backgroundColor: theme.tableRowHeaderBackground,
+        // A frame that takes no room, so days still line up with the tag
+        boxShadow: `inset 0 0 0 1px ${theme.tableBorder}`,
+      }}
     >
+      {todayFraction > 0 && todayFraction < 1 && (
+        <View
+          aria-hidden
+          style={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            left: `${todayFraction * 100}%`,
+            borderLeft: `1px solid ${theme.pageTextSubdued}`,
+          }}
+        />
+      )}
       <svg
         aria-hidden
         viewBox={`0 0 100 ${CHART_HEIGHT}`}
@@ -139,12 +162,6 @@ export function TrendChart({
         height={CHART_HEIGHT}
         style={{ display: 'block', overflow: 'visible' }}
       >
-        <path
-          d={`M0,${y(0)} L100,${y(0)}`}
-          {...line}
-          stroke={theme.tableBorder}
-          strokeWidth={1}
-        />
         {plan > 0 && (
           <path
             d={`M0,${y(plan)} L100,${y(plan)}`}

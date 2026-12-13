@@ -1,7 +1,7 @@
 import { useSyncedPref } from './useSyncedPref';
 
 /**
- * Options for Guide's whole Track view: looking ahead into projections (on
+ * Options for Guide's charts: looking ahead into projections (on
  * unless turned off), a legend on each section (shown unless hidden),
  * paycheck-day notches on the spending tracks (hidden unless shown), and
  * trend charts in place of flexible spending's bars (off unless turned on)

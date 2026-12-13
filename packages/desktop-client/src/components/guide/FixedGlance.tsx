@@ -28,7 +28,6 @@ import type { DayScrub } from './timeline';
 import { TrackedGroupsButton } from './TrackedGroupsButton';
 import { TrackMessage } from './TrackMessage';
 import { TrackPanel } from './TrackPanel';
-import { UnplacedBillsWarning } from './UnplacedBillsWarning';
 import { useGuideMoney } from './useGuideMoney';
 import { useIncomeMarks } from './useIncomeMarks';
 import { usePaymentText } from './usePaymentText';
@@ -43,6 +42,8 @@ type FixedGlanceProps = {
   date: string;
   /** Explain the marks above the panel */
   showLegend: boolean;
+  /** Shows only the summary line, which calls this when pressed */
+  onOpen?: () => void;
   isNarrow: boolean;
 };
 
@@ -76,6 +77,7 @@ export function FixedGlance({
   scrub,
   date,
   showLegend,
+  onOpen,
   isNarrow,
 }: FixedGlanceProps) {
   const money = useGuideMoney();
@@ -149,6 +151,7 @@ export function FixedGlance({
   return (
     <GuideSection
       isNarrow={isNarrow}
+      onOpen={onOpen}
       title={<Trans>Fixed spending</Trans>}
       summary={{
         value: money(spent),
@@ -335,10 +338,6 @@ export function FixedGlance({
               }))}
             />
           </View>
-          {/* The picker it points to is a desktop-only part of Plan */}
-          {!isNarrow && track.unmatchedPayments.length > 0 && (
-            <UnplacedBillsWarning payments={track.unmatchedPayments} />
-          )}
         </>
       )}
     </GuideSection>
