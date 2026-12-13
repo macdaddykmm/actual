@@ -1,7 +1,7 @@
 import type { GuidePayment } from '@actual-app/core/server/guide/payments';
 import { describe, expect, it } from 'vitest';
 
-import { getFixedRow } from './fixed';
+import { getFixedRow, getUnpaidPayments } from './fixed';
 
 function payment(values: Partial<GuidePayment>): GuidePayment {
   return {
@@ -130,5 +130,56 @@ describe('getFixedRow', () => {
     );
     expect(row.payments.map(p => p.status)).toEqual(['short', 'short']);
     expect(row.nextShort?.date).toBe('2026-12-10');
+  });
+});
+
+describe('getUnpaidPayments', () => {
+  it('lists unpaid bills by date, without paid or skipped ones', () => {
+    const { payments } = getFixedRow(
+      {
+        ...category,
+        payments: [
+          payment({ scheduleId: 'later', date: '2026-12-20' }),
+          payment({
+            scheduleId: 'paid',
+            date: '2026-12-03',
+            isPaid: true,
+            paidOn: '2026-12-03',
+          }),
+          payment({
+            scheduleId: 'skipped',
+            date: '2026-12-04',
+            isSkipped: true,
+          }),
+          payment({ scheduleId: 'overdue', date: '2026-12-01' }),
+        ],
+      },
+      '2026-12-12',
+    );
+    expect(getUnpaidPayments(payments).map(p => p.scheduleId)).toEqual([
+      'overdue',
+      'later',
+    ]);
+  });
+
+  it('goes by what is really paid when another day is shown', () => {
+    const { payments } = getFixedRow(
+      {
+        ...category,
+        payments: [
+          // Looking back: paid since, so not unpaid
+          { ...payment({ scheduleId: 'since', paidOn: '2026-12-10' }) },
+          // Looking ahead: only counted as paid
+          {
+            ...payment({ scheduleId: 'ahead', isPaid: true }),
+            isProjected: true,
+          },
+        ],
+      },
+      '2026-12-12',
+    );
+    expect(getUnpaidPayments(payments).map(p => p.scheduleId)).toEqual([
+      'ahead',
+    ]);
   });
 });

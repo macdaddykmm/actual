@@ -20,6 +20,8 @@ type TrackRowLayoutProps = {
   figures: ReactNode;
   rail: ReactNode;
   face: ReactNode;
+  /** Shown under the transactions while the row is open */
+  details?: ReactNode;
   /** Where today falls on the rail, from 0 to 1; 0 hides the line */
   todayFraction: number;
   /** How far past the plan the shared scale reaches (1 = the plan) */
@@ -39,6 +41,7 @@ export function TrackRowLayout({
   figures,
   rail,
   face,
+  details,
   todayFraction,
   scale,
   isNarrow,
@@ -61,11 +64,14 @@ export function TrackRowLayout({
     ':hover': { backgroundColor: theme.tableRowBackgroundHover },
   };
   const transactions = isOpen && (
-    <CategoryMonthTransactions
-      categoryId={categoryId}
-      month={monthUtils.currentMonth()}
-      isNarrow={isNarrow}
-    />
+    <>
+      <CategoryMonthTransactions
+        categoryId={categoryId}
+        month={monthUtils.currentMonth()}
+        isNarrow={isNarrow}
+      />
+      {details}
+    </>
   );
   const nameText = (
     <View style={{ minWidth: 0, gap: 1 }}>

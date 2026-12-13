@@ -6,6 +6,7 @@ import type { FixedRow } from './fixed';
 import { PaceRowFigures } from './PaceRowFigures';
 import { PaymentTimeline } from './PaymentTimeline';
 import { TrackRowLayout } from './TrackRowLayout';
+import { UnpaidPayments } from './UnpaidPayments';
 import { usePaymentText } from './usePaymentText';
 
 type FixedTrackRowProps = {
@@ -48,6 +49,7 @@ export function FixedTrackRow({
       }
       // No face here: the payment marks on the rail say how it stands
       face={null}
+      details={<UnpaidPayments payments={row.payments} isNarrow={isNarrow} />}
     />
   );
 }

@@ -134,7 +134,9 @@ export function GuideSection({
         </View>
         {isOpen && aside && (
           // Above the stretched toggle, so it gets its own taps
-          <View style={{ position: 'relative', zIndex: 1 }}>{aside}</View>
+          <View style={{ position: 'relative', zIndex: 1, flexShrink: 0 }}>
+            {aside}
+          </View>
         )}
       </View>
     );

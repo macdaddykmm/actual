@@ -51,6 +51,21 @@ const URGENT_DAYS = 3;
 const GRACE_DAYS = 3;
 
 /**
+ * The bills still to be paid, soonest first. Goes by what has really been
+ * paid, so looking at another day doesn't change the list
+ */
+export function getUnpaidPayments(payments: FixedPayment[]) {
+  return payments
+    .filter(
+      payment =>
+        payment.paidOn === null &&
+        (!payment.isPaid || payment.isProjected) &&
+        !payment.isSkipped,
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
  * One fixed category's month: its scheduled payments in date order, each
  * marked paid, covered by what's in the envelope, short, or overdue
  */

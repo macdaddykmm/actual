@@ -19,6 +19,10 @@ import { getCategoryOnDay } from './snapshot';
 import type { DayScrub } from './timeline';
 import { TrackedGroupsButton } from './TrackedGroupsButton';
 import { TrackMessage } from './TrackMessage';
+import { getSpendingTrend } from './trend';
+import { TrendLegend } from './TrendLegend';
+import { TrendToggle } from './TrendToggle';
+import { TrendTracks } from './TrendTracks';
 import { useGuideMoney } from './useGuideMoney';
 import { useIncomeMarks } from './useIncomeMarks';
 import { useSectionGroups } from './useSectionGroups';
@@ -54,7 +58,7 @@ export function FlexibleGlance({
     date,
     today,
   );
-  const { showPaydays } = useTrackSettings();
+  const { showPaydays, showTrends } = useTrackSettings();
   const incomeMarks = showPaydays ? allIncomeMarks : [];
   const allGroups = track.groups.map(group => ({
     id: group.id,
@@ -75,6 +79,14 @@ export function FlexibleGlance({
       ),
     }));
   const rows = groups.flatMap(group => group.rows);
+  // From the real spending, whichever day is shown: looking ahead, the trend
+  // still starts today
+  const trends = new Map(
+    track.groups
+      .filter(group => groupIds.includes(group.id))
+      .flatMap(group => group.categories)
+      .map(category => [category.id, getSpendingTrend(category, scrub)]),
+  );
 
   // Closed, the section counts categories by how they're doing
   const { t } = useTranslation();
@@ -119,12 +131,15 @@ export function FlexibleGlance({
       }
       aside={
         allGroups.length > 0 && (
-          <TrackedGroupsButton
-            groups={allGroups}
-            selectedIds={groupIds}
-            onChange={setGroupIds}
-            hasPaydaysOption
-          />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <TrendToggle />
+            <TrackedGroupsButton
+              groups={allGroups}
+              selectedIds={groupIds}
+              onChange={setGroupIds}
+              hasPaydaysOption
+            />
+          </View>
         )
       }
     >
@@ -148,7 +163,8 @@ export function FlexibleGlance({
           )}
           <ShownDayNote track={track} scrub={scrub} />
           <View style={{ gap: 10, flexShrink: 0 }}>
-            {showLegend && (
+            {showLegend && showTrends && <TrendLegend />}
+            {showLegend && !showTrends && (
               <PaceLegend
                 isNarrow={isNarrow}
                 hasComingSoon={rows.some(row => row.comingSoon > 0)}
@@ -156,14 +172,25 @@ export function FlexibleGlance({
                 isProjecting={scrub.day > scrub.today}
               />
             )}
-            <PaceTracks
-              groups={groups}
-              scale={getPaceScale(rows)}
-              todayFraction={progress.position}
-              scrub={scrub}
-              incomeMarks={incomeMarks}
-              isNarrow={isNarrow}
-            />
+            {showTrends ? (
+              <TrendTracks
+                groups={groups}
+                trends={trends}
+                todayFraction={progress.position}
+                scrub={scrub}
+                incomeMarks={incomeMarks}
+                isNarrow={isNarrow}
+              />
+            ) : (
+              <PaceTracks
+                groups={groups}
+                scale={getPaceScale(rows)}
+                todayFraction={progress.position}
+                scrub={scrub}
+                incomeMarks={incomeMarks}
+                isNarrow={isNarrow}
+              />
+            )}
           </View>
         </>
       )}

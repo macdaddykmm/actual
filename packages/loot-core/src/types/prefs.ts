@@ -58,6 +58,9 @@ export type SyncedPrefs = Partial<
     // Whether Flexible and Fixed spending mark paycheck days with green
     // notches ('true' or 'false'; unset means hidden)
     | 'guide.showPaydays'
+    // Whether Flexible spending shows trend charts instead of progress bars
+    // ('true' or 'false'; unset means bars)
+    | 'guide.showTrends'
     // Plan mode: whether savings suggestions take only this paycheck's share
     // of each fund's month ('true' or 'false'; unset means on)
     | 'guide.proportionalSavings'
